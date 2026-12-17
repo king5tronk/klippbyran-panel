@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klippbyrån</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f4f3ef;--card:#fff;--ink:#17171a;--muted:#6b6b73;--line:#dddbd3;--blue:#2f6fec;--green:#1f9d5b;--red:#d64545;--amber:#d98a1c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:18px 14px 60px}
+h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em;text-transform:uppercase}
+h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}h2 small{color:var(--muted);font-weight:500}
+.sub{color:var(--muted);font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:14px}
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.agent{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fcfcfa}
+.agent b{font-size:13.5px}.agent.busy{border-color:var(--blue);background:#f5f8ff}.agent.err{border-color:#ecc}
+.state{font-size:11.5px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:#c4c2bb}.busy .dot{background:var(--blue)}.err .dot{background:var(--red)}.done .dot{background:var(--green)}
+.last{font-size:12px;margin-top:4px;color:#3d3d44}.now{font-size:12.5px;color:#1d3f8f;font-weight:600;margin-top:4px}
+.meter{height:6px;border-radius:9px;background:#ecebe6;overflow:hidden;margin:5px 0}.meter i{display:block;height:100%;background:var(--blue)}
+.queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.clip{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fcfcfa}
+.clip video{width:100%;aspect-ratio:9/16;background:#000;display:block;object-fit:contain}
+.clip .meta{padding:10px}.why{font-size:12.5px;color:var(--muted);margin-top:4px}
+details{border:1px solid #eeece6;border-radius:9px;padding:6px 8px;background:#fff;margin-top:8px}
+summary{cursor:pointer;font-weight:700;font-size:13px;min-height:28px;display:flex;align-items:center}
+label{display:block;font-size:11.5px;color:var(--muted);margin-top:6px}
+input,textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px}
+textarea{min-height:70px;resize:vertical}
+.fixed{font-size:12px;color:#7a4b00;background:#fff6e5;border-radius:8px;padding:6px 8px;margin-top:8px}
+.btns{display:flex;gap:8px;margin-top:10px}
+button{flex:1;font:inherit;font-weight:700;padding:12px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;min-height:44px}
+button.ok{background:var(--green);border-color:var(--green);color:#fff}button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #2f6fec66;outline-offset:1px}
+ol{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+li{padding:8px 0;border-top:1px solid #eeece6;font-size:13.5px}li:first-child{border-top:0}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;color:#fff;margin-left:6px}
+time{color:var(--muted);font-variant-numeric:tabular-nums}.fel{color:var(--red)}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.item{border:1px solid #eeece6;border-radius:10px;padding:9px 11px;background:#fcfcfa;font-size:12.5px}.item b{font-size:13px}
+.login{max-width:360px;margin:12vh auto;background:#fff;border-radius:16px;padding:22px;border:1px solid var(--line);display:grid;gap:10px}
+.err{color:var(--red);font-size:13px}.empty{color:var(--muted);text-align:center;padding:20px 0}
+.link{background:none;border:0;color:var(--blue);padding:0;min-height:0;font-weight:600;flex:none;cursor:pointer}
+.stale{color:var(--amber)}
+</style>
+</head>
+<body>
+<main>
+  <form class="login" id="login" hidden>
+    <h1>Klippbyrån</h1>
+    <div class="sub">Logga in med samma konto som i triggerlistan.</div>
+    <input id="email" type="email" autocomplete="username" placeholder="E-post" required>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Lösenord" required>
+    <div class="err" id="loginErr"></div>
+    <button class="ok" id="loginBtn">Logga in</button>
+  </form>
+
+  <div id="app" hidden>
+    <div class="top">
+      <div><h1>Klippbyrån</h1><div class="sub" id="upd">Laddar ...</div></div>
+      <button class="link" id="logout" type="button">Logga ut</button>
+    </div>
+    <section class="panel"><h2>Väntar på dig <small id="qcount"></small></h2><div class="queue" id="queue"></div></section>
+    <section class="panel"><h2>Agenterna <small id="orch"></small></h2><div class="agents" id="agents"></div></section>
+    <section class="panel"><h2>Vad som hänt <small>senaste överst</small></h2><ol id="log"></ol></section>
+    <section class="panel"><h2>AI-kvoter, konton och dator</h2><div class="kv" id="info"></div></section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+// Publika uppgifter: projektets adress och den publika nyckeln. Allt skyddas av radskydd (RLS) i databasen,
+// så bara ditt konto (tabellen clip_owners) kan läsa kön eller godkänna.
+const SUPABASE_URL = "https://vbcpdhmytmauhxkebxbp.supabase.co";
+const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZiY3BkaG15dG1hdWh4a2VieGJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjAyNDgxOTcsImV4cCI6MjA3NTgyNDE5N30.6FSsN-uyL0j-IpRSY-fzcgOVJ6GLDF1YkDL09qh320I";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {auth: {storageKey: "klippbyran-panel"}});
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => {const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e;};
+const COLORS = {orkestrator:"#17171a",kampanjväljare:"#7b5cff",spanare:"#e05d9b",klippare:"#2f6fec",granskare:"#13a39a",godkännande:"#d98a1c",schemaläggare:"#1f9d5b",analytiker:"#8a6a3f"};
+const PNAMES = {tiktok:"TikTok", youtube:"YouTube", x:"X (postar du själv)"};
+const dur = s => {s = Math.max(0, Math.round(s)); return s < 60 ? `${s} s` : `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;};
+let me = null, lastQueue = "", timer = null;
+
+async function start() {
+  const {data} = await sb.auth.getSession();
+  me = data.session?.user || null;
+  $("login").hidden = !!me; $("app").hidden = !me;
+  clearInterval(timer);
+  if (me) { await load(); timer = setInterval(load, 4000); }
+}
+
+$("login").addEventListener("submit", async e => {
+  e.preventDefault(); $("loginErr").textContent = ""; $("loginBtn").disabled = true;
+  const {error} = await sb.auth.signInWithPassword({email: $("email").value.trim(), password: $("pw").value});
+  $("loginBtn").disabled = false;
+  if (error) { $("loginErr").textContent = "Fel e-post eller lösenord."; return; }
+  $("pw").value = ""; start();
+});
+$("logout").addEventListener("click", async () => { await sb.auth.signOut(); lastQueue = ""; start(); });
+
+async function load() {
+  const [st, q, ev] = await Promise.all([
+    sb.from("clip_status").select("data,updated_at").eq("id", 1).maybeSingle(),
+    sb.from("clip_queue").select("*").eq("status", "väntar på dig").order("score", {ascending: false}),
+    sb.from("clip_events").select("*").order("at", {ascending: false}).limit(100),
+  ]);
+  if (q.error) { $("upd").textContent = "Kunde inte läsa kön: " + q.error.message; return; }
+  const s = st.data?.data || {};
+  const age = st.data ? (Date.now() - Date.parse(st.data.updated_at)) / 1000 : null;
+  $("upd").textContent = age === null ? "Datorn har inte synkat än." :
+    age > 120 ? `Senast från datorn för ${dur(age)} sedan. Är datorn och panelen igång?` : `Uppdaterad från datorn för ${dur(age)} sedan`;
+  $("upd").className = "sub" + (age === null || age > 120 ? " stale" : "");
+  renderQueue(q.data || []);
+  renderAgents(s.agenter || []);
+  renderLog(ev.data || []);
+  renderInfo(s);
+}
+
+function renderQueue(rows) {
+  $("qcount").textContent = rows.length ? `${rows.length} klipp` : "";
+  const key = JSON.stringify(rows.map(r => [r.id, r.video_key]));
+  if (key === lastQueue) return;          // bygg inte om medan du tittar eller skriver
+  lastQueue = key;
+  const box = $("queue"); box.replaceChildren();
+  if (!rows.length) { box.append(el("div", "empty", "Inget väntar på dig just nu.")); return; }
+  for (const r of rows) {
+    const c = el("div", "clip"); const v = el("video"); v.controls = true; v.playsInline = true; v.preload = "metadata";
+    sb.storage.from("clip-klipp").createSignedUrl(r.video_key, 6 * 3600).then(({data}) => { if (data) v.src = data.signedUrl + "#t=0.5"; });
+    const m = el("div", "meta"); m.append(el("b", "", r.title || "Klipp " + r.id),
+      el("div", "why", `${r.seconds ? Math.round(r.seconds) + " s · " : ""}${r.review || ""}`));
+    const fields = {}; const t = r.drafts || {};
+    for (const [p, cap] of Object.entries(t.plattformar || {})) {
+      const d = el("details"); d.append(el("summary", "", PNAMES[p] || p)); const f = {};
+      for (const [k, label, tag] of [["title","Rubrik","input"],["text","Text","textarea"],["hashtags","Hashtags","input"]]) {
+        d.append(el("label", "", label)); const i = el(tag); i.value = cap[k] || ""; f[k] = i; d.append(i);
+      }
+      fields[p] = f; m.append(d);
+    }
+    if (t.källa) m.append(el("div", "fixed", "Läggs alltid till: " + t.källa));
+    if (t.reklam) m.append(el("div", "fixed", "Kampanjen kräver reklammärkning: #ad läggs alltid till"));
+    const b = el("div", "btns"); const ok = el("button", "ok", "Godkänn"); const no = el("button", "", "Avvisa");
+    ok.type = no.type = "button";
+    ok.addEventListener("click", () => decide(r, "godkänd", fields, [ok, no]));
+    no.addEventListener("click", () => decide(r, "avvisad", null, [ok, no]));
+    b.append(ok, no); m.append(b); c.append(v, m); box.append(c);
+  }
+}
+
+async function decide(r, status, fields, btns) {
+  btns.forEach(x => x.disabled = true);
+  const upd = {status, decided_at: new Date().toISOString(), decided_by: me.id};
+  if (fields && r.drafts) {
+    const d = structuredClone(r.drafts);
+    for (const [p, f] of Object.entries(fields)) for (const [k, i] of Object.entries(f)) d.plattformar[p][k] = i.value;
+    upd.drafts = d;
+  }
+  const {error} = await sb.from("clip_queue").update(upd).eq("id", r.id);
+  if (error) { btns.forEach(x => x.disabled = false); alertBox(btns[0], "Gick inte att spara: " + error.message); return; }
+  lastQueue = ""; load();
+}
+function alertBox(near, text) { const e = el("div", "err", text); near.parentElement.after(e); }
+
+function renderAgents(list) {
+  const box = $("agents"); box.replaceChildren();
+  const orch = list.find(a => a.id === "orkestrator");
+  $("orch").textContent = orch?.nu ? orch.nu.text : (orch?.senast || "");
+  for (const a of list.filter(a => a.id !== "orkestrator")) {
+    const c = el("div", "agent " + (a.arbetar ? "busy" : a.fel ? "err" : a.senast ? "done" : ""));
+    const st = el("div", "state"); st.append(el("span", "dot"), document.createTextNode(a.arbetar ? "Arbetar nu" : a.fel ? "Fel" : a.senast ? "Klar" : "Inte igång än"));
+    c.append(el("b", "", a.namn), st);
+    if (a.nu) {
+      const n = el("div", "now", a.nu.text);
+      if (a.nu.andel != null) { const mt = el("div", "meter"); const i = el("i"); i.style.width = Math.round(100 * a.nu.andel) + "%"; mt.append(i); n.append(mt); }
+      c.append(n);
+    } else c.append(el("div", "last", a.senast ? a.senast.slice(6) : ""));
+    box.append(c);
+  }
+}
+
+function renderLog(rows) {
+  const ol = $("log"); ol.replaceChildren();
+  for (const e of rows) {
+    const li = el("li"); const tm = el("time", "", new Date(e.at).toLocaleTimeString("sv-SE", {hour: "2-digit", minute: "2-digit"}));
+    const tag = el("span", "tag", e.agent); tag.style.background = COLORS[e.agent] || "#888";
+    li.append(tm, tag, el("div", e.kind === "fel" ? "fel" : "", e.text)); ol.append(li);
+  }
+}
+
+function renderInfo(s) {
+  const box = $("info"); box.replaceChildren();
+  const item = (title, lines) => { const d = el("div", "item"); d.append(el("b", "", title)); for (const l of lines) if (l) d.append(el("div", "", l)); box.append(d); };
+  for (const k of s.kvoter || []) {
+    const q = k.kvot || {}; const lines = [];
+    if (q["remaining-requests"]) lines.push(`Anrop kvar i dag: ${q["remaining-requests"]} av ${q["limit-requests"]}`);
+    lines.push(`${k["anrop i dag"]} anrop i dag${k["fel i dag"] ? `, ${k["fel i dag"]} fel` : ""}`);
+    if (k.info) lines.push(k.info);
+    item(k.namn, lines);
+  }
+  for (const a of s.konton || []) item(`${a.plattform} · ${a.handle}`, [`${a.idag} av ${a.max} poster senaste dygnet`]);
+  if (s.dator) item("Datorn", [`Ledigt: ${s.dator.ledigt_gb} GB`, `Klipp: ${s.dator.klipp_mb} MB`]);
+  if (s.postfonster) item("Postning", [`Poster går ut mellan ${s.postfonster}`, s.youtube_sekretess === "unlisted" ? "YouTube: olistad först" : "YouTube: offentlig"]);
+}
+
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") start(); });
+start();
+}
+</script>
+</body>
+</html>
