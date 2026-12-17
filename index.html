@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
 main{max-width:1100px;margin:0 auto;padding:0 14px calc(90px + env(safe-area-inset-bottom))}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
 .live{width:9px;height:9px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px}.live.stale{background:var(--amber)}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{border:0;border-radius:0;background:none;font-size:12px;font-weight:600;color:var(--muted);padding:9px 4px;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .tabs button b{font-size:18px;line-height:1}.tabs button[aria-selected=true]{color:var(--ink)}
 .tabs .badge{background:var(--red);color:#fff;border-radius:9px;font-size:10.5px;padding:0 6px;margin-left:3px}
@@ -42,7 +42,7 @@ dialog{border:0;padding:0;border-radius:16px;width:min(560px,100vw);max-height:1
 dialog::backdrop{background:#000b}
 @media(max-width:600px){dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}}
 .big{display:flex;flex-direction:column;max-height:100dvh}
-.big video{width:100%;max-height:62dvh;background:#000;display:block;object-fit:contain}
+.big video{width:100%;max-height:50dvh;background:#000;display:block;object-fit:contain}
 .big .meta{padding:12px 14px 18px;overflow:auto}
 .big .btns{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(6px + env(safe-area-inset-bottom));margin-top:8px}
 .close{position:absolute;top:10px;right:10px;z-index:2;flex:none;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:#000a;color:#fff;border:0;font-size:20px;line-height:1}
@@ -68,11 +68,73 @@ time{color:var(--muted);font-variant-numeric:tabular-nums}.fel{color:var(--red)}
 .err{color:var(--red);font-size:13px}.empty{color:var(--muted);text-align:center;padding:20px 0}
 .link{background:none;border:0;color:var(--blue);padding:0;min-height:0;font-weight:600;flex:none;cursor:pointer}
 .stale{color:var(--amber)}
-@media(max-width:899px){section.panel{display:none}section.panel.on{display:block}h1{font-size:20px}
+.pv{border:1px solid #e6e3da;border-radius:12px;background:#fbfaf7;padding:10px 12px;margin-top:8px}
+.pv .who{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.pv .who i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:#fff;font-style:normal;font-size:11px;font-weight:800;flex:none}
+.pv .t{font-weight:700;margin-top:6px}.pv .x{white-space:pre-wrap;font-size:13.5px;margin-top:2px}
+.pv .when{font-size:11.5px;color:var(--muted);margin-top:6px}
+.sec-title{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:14px 0 2px}
+.post{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;margin-top:10px}
+.post>b{display:block}.post .camp{font-size:12px;color:var(--muted)}
+.prow{border-top:1px solid #eeece6;margin-top:10px;padding-top:10px}
+.prow .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.st{font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:#eeece6;color:#3d3d44;white-space:nowrap}
+.st.plan{background:#e8efff;color:#1d3f8f}.st.done{background:#e3f5ea;color:#11683b}.st.todo{background:#fff1dc;color:#7a4b00}.st.no{background:#fbe5e5;color:#9b2424}
+.small{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.small button,.small a{flex:none;min-height:36px;padding:7px 12px;font-size:13px;border-radius:9px}
+.small a{border:1px solid var(--line);color:inherit;text-decoration:none;font-weight:700;display:inline-flex;align-items:center}
+.note{font-size:12px;color:var(--muted);margin-top:6px}
+@media(max-width:899px){section.panel{display:none}section.panel.on{display:block}h1{font-size:20px}.layout,.main{display:block}
  .agents{grid-template-columns:1fr}.agent{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
  .agent .state{justify-self:end}.agent .now,.agent .last{grid-column:1/-1}
  .kv{grid-template-columns:1fr}ol{max-height:none}}
-@media(min-width:900px){.tabs{display:none}main{padding-bottom:40px}}
+@media(min-width:900px){.tabs{display:none}}
+
+/* Delar som båda bredderna använder */
+.chips{display:none;gap:8px;flex-wrap:wrap}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 12px;min-width:110px}
+.chip small{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}.chip small i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.chip b{font-size:18px}.chip.me{border-color:var(--amber)}
+.sources,.stem,.orch{display:none}
+.ico{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;flex:none}
+.agent .head{display:flex;align-items:center;gap:8px}.agent .count{font-size:11px;color:var(--muted);margin-top:4px}
+.cols{display:grid;gap:12px}.col h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:4px 0 8px}
+.col .item{margin-bottom:8px}.item .s{color:var(--muted);font-size:12px}
+.light{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c4c2bb;margin-right:6px}.light.ok{background:var(--green)}.light.bad{background:var(--red)}
+.meter i.ok{background:var(--green)}.meter i.low{background:var(--amber)}.meter i.out{background:var(--red)}
+.posts{display:grid;gap:12px}
+@media(max-width:899px){.agent .ico,.agent .count{display:none}.bar .link{align-self:flex-start}}
+
+/* Datorn: samma upplägg som den lokala panelen */
+@media(min-width:900px){
+  body{font-size:14px}
+  main{max-width:1600px;padding:0 28px 40px}
+  .bar{position:static;border:0;padding:24px 0 6px;align-items:flex-end;flex-wrap:wrap}
+  .bar h1{font-size:30px}.chips{display:flex;margin-left:auto}
+  .layout{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start;margin-top:14px}
+  .main{display:flex;flex-direction:column;gap:18px;min-width:0}.main .panel{margin-top:0}
+  .side{position:sticky;top:14px;margin-top:0}.side ol{max-height:calc(100vh - 90px)}
+  .side li{display:flex;flex-direction:column;gap:3px}.side li .tag{margin-left:0;width:max-content}
+  .board{padding:22px 22px 24px;border-radius:18px}
+  .sources{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+  .pill{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px;background:#fafaf8;text-decoration:none;color:inherit}
+  a.pill:hover{border-color:#999;background:#fff}.pill i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:#fff;font-style:normal;font-size:11px;font-weight:800}
+  .stem{display:block;width:2px;height:22px;background:var(--line);margin:0 auto}
+  .orch{display:block;margin:0 auto;width:max-content;max-width:90%;background:var(--ink);color:#fff;border-radius:16px;padding:12px 24px;text-align:center;box-shadow:0 8px 24px #17171a33}
+  .orch b{display:block;font-size:17px}.orch span{color:#c9c9d1;font-size:12.5px}.orch.busy{box-shadow:0 0 0 4px #2f6fec55,0 8px 24px #17171a33}
+  .agents{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+  .agent{min-height:140px;display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:12px}
+  .agent .count{margin-top:auto}.agent.you{border-color:var(--amber);background:#fffaf1}
+  .queue{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+  .tile{border-radius:14px;transition:transform .12s}.tile:hover{transform:translateY(-2px)}
+  .tile .cap{font-size:13px;padding:24px 10px 10px}
+  .posts{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  .cols{grid-template-columns:repeat(3,1fr);gap:18px}
+  dialog{width:min(1080px,94vw);max-height:92vh}
+  .big{display:grid;grid-template-columns:minmax(300px,420px) 1fr;max-height:92vh}
+  .big video{height:92vh;max-height:92vh;object-fit:contain}
+  .big .meta{max-height:92vh;overflow:auto;padding:18px 20px}
+  .close{left:10px;right:auto}
+}
 </style>
 </head>
 <body>
@@ -89,19 +151,31 @@ time{color:var(--muted);font-variant-numeric:tabular-nums}.fel{color:var(--red)}
   <div id="app" hidden>
     <div class="bar">
       <div><h1>Klippbyrån</h1><div class="sub"><span class="live" id="liveDot"></span><span id="upd">Laddar ...</span></div></div>
+      <div class="chips" id="chips"></div>
       <button class="link" id="logout" type="button">Logga ut</button>
     </div>
     <nav class="tabs" id="tabs">
       <button type="button" data-tab="ko" aria-selected="true"><b>▶</b><span>Kö<span class="badge" id="badge" hidden></span></span></button>
+      <button type="button" data-tab="postning" aria-selected="false"><b>↑</b><span>Postning<span class="badge" id="badge2" hidden></span></span></button>
       <button type="button" data-tab="agenter" aria-selected="false"><b>●</b>Agenter</button>
       <button type="button" data-tab="logg" aria-selected="false"><b>≡</b>Logg</button>
       <button type="button" data-tab="info" aria-selected="false"><b>i</b>Överblick</button>
     </nav>
-    <section class="panel on" data-sec="ko"><h2>Väntar på dig <small id="qcount"></small></h2><div class="queue" id="queue"></div></section>
+    <div class="layout">
+      <section class="panel side" data-sec="logg"><h2>Vad som hänt <small>senaste överst</small></h2><ol id="log"></ol></section>
+      <div class="main">
+        <section class="panel board" data-sec="agenter">
+          <div class="sources" id="sources"></div><div class="stem"></div>
+          <div class="orch" id="orchBox"><b>Orkestrator</b><span id="orch">Delar ut dagens jobb</span></div>
+          <div class="stem"></div>
+          <div class="agents" id="agents"></div>
+        </section>
+        <section class="panel on" data-sec="ko"><h2>Väntar på dig <small id="qcount"></small></h2><div class="queue" id="queue"></div></section>
+        <section class="panel" data-sec="postning"><h2>Efter godkänt <small id="pwin"></small></h2><div class="posts" id="posts"></div></section>
+        <section class="panel" data-sec="info"><h2>Överblick <small>AI-kvoter, konton, kampanjer och dator</small></h2><div class="cols" id="info"></div></section>
+      </div>
+    </div>
     <dialog id="dlg"></dialog>
-    <section class="panel" data-sec="agenter"><h2>Agenterna <small id="orch"></small></h2><div class="agents" id="agents"></div></section>
-    <section class="panel" data-sec="logg"><h2>Vad som hänt <small>senaste överst</small></h2><ol id="log"></ol></section>
-    <section class="panel" data-sec="info"><h2>AI-kvoter, konton och dator</h2><div class="kv" id="info"></div></section>
   </div>
 </main>
 
@@ -119,7 +193,40 @@ const el = (tag, cls, text) => {const e = document.createElement(tag); if (cls) 
 const COLORS = {orkestrator:"#17171a",kampanjväljare:"#7b5cff",spanare:"#e05d9b",klippare:"#2f6fec",granskare:"#13a39a",godkännande:"#d98a1c",schemaläggare:"#1f9d5b",analytiker:"#8a6a3f"};
 const PNAMES = {tiktok:"TikTok", youtube:"YouTube", x:"X (postar du själv)"};
 const dur = s => {s = Math.max(0, Math.round(s)); return s < 60 ? `${s} s` : `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;};
-let me = null, lastQueue = "", timer = null;
+let me = null, lastQueue = "", lastPosts = "", timer = null, S = {};
+const PICON = {tiktok: ["#111", "T"], youtube: ["#e62117", "▶"], x: ["#111", "X"]};
+const PLAIN = {tiktok: "TikTok", youtube: "YouTube", x: "X"};
+
+// Samma regler som compose() i scheduler.py: #ad och källan kan inte försvinna.
+function compose(cap, credit, ad) {
+  let tags = String(cap.hashtags || "").trim();
+  if (ad && !tags.toLowerCase().split(/\s+/).includes("#ad")) tags = ("#ad " + tags).trim();
+  let text = [String(cap.text || "").trim(), tags].filter(Boolean).join(" ");
+  if (credit && !text.toLowerCase().includes(credit.toLowerCase())) text = (text + "\n" + credit).trim();
+  return text;
+}
+function when(ts) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000), now = new Date();
+  const tm = d.toLocaleTimeString("sv-SE", {hour: "2-digit", minute: "2-digit"});
+  if (ts * 1000 <= Date.now() + 60000) return "inom 10 minuter";
+  if (d.toDateString() === now.toDateString()) return "i dag " + tm;
+  const tmr = new Date(now); tmr.setDate(now.getDate() + 1);
+  if (d.toDateString() === tmr.toDateString()) return "i morgon " + tm;
+  return d.toLocaleDateString("sv-SE", {weekday: "long"}) + " " + tm;
+}
+function accountFor(p) { const a = (S.konton || []).find(a => a.plattform === p && a.aktiv); return a ? a.handle : null; }
+// Ett kort som ser ut som posten: konto, rubrik, hela texten och när/hur den går ut.
+function pvCard(p, handle, title, text, foot) {
+  const c = el("div", "pv"); const who = el("div", "who"); const [bg, g] = PICON[p] || ["#888", "?"];
+  const i = el("i", "", g); i.style.background = bg;
+  who.append(i, document.createTextNode(`${PLAIN[p] || p} · ${handle ? "@" + handle : "inget konto kopplat"}`));
+  c.append(who);
+  if (p !== "x" && title) c.append(el("div", "t", title));
+  c.append(el("div", "x", p === "x" && title ? title + "\n" + text : text));
+  for (const f of [].concat(foot || [])) if (f) c.append(el("div", "when", f));
+  return c;
+}
 
 async function start() {
   const {data} = await sb.auth.getSession();
@@ -150,11 +257,13 @@ async function load() {
     sb.from("clip_events").select("*").order("at", {ascending: false}).limit(100),
   ]);
   if (q.error) { $("upd").textContent = "Kunde inte läsa kön: " + q.error.message; return; }
-  const s = st.data?.data || {};
+  const s = st.data?.data || {}; S = s;
   const age = st.data ? (Date.now() - Date.parse(st.data.updated_at)) / 1000 : null;
   $("liveDot").className = "live" + (age === null || age > 120 ? " stale" : "");
   $("upd").textContent = age === null ? "Datorn har inte synkat än" : age > 120 ? `Datorn tyst i ${dur(age)}` : `Live · ${dur(age)} sedan`;
   renderQueue(q.data || []);
+  renderTop(s);
+  renderPosts(s.efter || []);
   renderAgents(s.agenter || []);
   renderLog(ev.data || []);
   renderInfo(s);
@@ -208,6 +317,22 @@ function openClip(i) {
   }
   if (t.källa) m.append(el("div", "fixed", "Läggs alltid till: " + t.källa));
   if (t.reklam) m.append(el("div", "fixed", "Kampanjen kräver reklammärkning: #ad läggs alltid till"));
+  // Förhandsvisning: exakt det som postas, uppdateras medan du skriver
+  if (Object.keys(fields).length) {
+    m.append(el("div", "sec-title", "Så här blir posterna"));
+    const pv = el("div"); m.append(pv);
+    const draw = () => { pv.replaceChildren();
+      for (const [p, f] of Object.entries(fields)) {
+        const cap = {title: f.title.value, text: f.text.value, hashtags: f.hashtags.value};
+        const foot = [p === "x" ? "X lägger du upp själv: texten och filen hamnar under Postning"
+                       : `Postas automatiskt mellan ${S.postfonster || "alla timmar"} efter att du godkänt`];
+        if (p === "youtube") foot.push(S.youtube_sekretess === "unlisted" ? "Läggs upp som olistad" : "Läggs upp som offentlig");
+        if (p === "tiktok" && t.omslag_ms != null) foot.push(`Omslagsbild från ${(t.omslag_ms / 1000).toFixed(1)} s in i klippet`);
+        pv.append(pvCard(p, accountFor(p), (cap.title || r.title || "").slice(0, 90), compose(cap, t.källa, t.reklam), foot));
+      } };
+    for (const f of Object.values(fields)) for (const i of Object.values(f)) i.addEventListener("input", draw);
+    draw();
+  }
   const b = el("div", "btns"); const ok = el("button", "ok", "Godkänn"); const no = el("button", "", "Avvisa");
   ok.type = no.type = "button";
   ok.addEventListener("click", async () => { if (await decide(r, "godkänd", fields, [ok, no])) next(i); });
@@ -242,19 +367,119 @@ async function decide(r, status, fields, btns) {
 }
 function alertBox(near, text) { const e = el("div", "err", text); near.parentElement.after(e); }
 
+async function act(action, ids, btn, url) {
+  btn.disabled = true;
+  const row = {action, clip_id: ids.clip ?? null, post_id: ids.post ?? null, url: url || null};
+  const {error} = await sb.from("clip_actions").insert(row);
+  const note = el("div", error ? "err" : "note", error ? "Gick inte: " + error.message : "Skickat till datorn, syns här inom en halv minut.");
+  btn.closest(".small, .post").append(note);
+  if (error) btn.disabled = false;
+}
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); btn.textContent = "Kopierat ✓"; }
+  catch { prompt("Kopiera:", text); }
+}
+
+function renderPosts(list) {
+  const todo = list.reduce((n, k) => n + k.plattformar.filter(p => p.status === "posta själv" || (p.status === "postad" && !p.inskickad && p.url)).length, 0);
+  $("badge2").hidden = !todo; $("badge2").textContent = todo;
+  $("pwin").textContent = S.postfonster ? `postar ${S.postfonster}` : "";
+  const key = JSON.stringify(list);
+  if (key === lastPosts) return;
+  if (document.activeElement && $("posts").contains(document.activeElement)) return;   // du skriver, vänta
+  lastPosts = key;
+  const box = $("posts"); box.replaceChildren();
+  if (!list.length) { box.append(el("div", "empty", "Inget godkänt än. När du godkänner ett klipp syns det här: vad som postas, var och när.")); return; }
+  for (const k of list) {
+    const c = el("div", "post");
+    c.append(el("b", "", k.title || "Klipp " + k.id), el("div", "camp", k.kampanj ? "Kampanj: " + k.kampanj : "Ingen kampanj (testklipp)"));
+    for (const p of k.plattformar) {
+      const r = el("div", "prow"); const h = el("div", "head");
+      const [txt, cls] = p.status === "planerad" ? [`Postas ${when(p.när)}`, "plan"] : p.status === "postad" ? [p.inskickad ? "Postad · inskickad" : "Postad", "done"]
+        : p.status === "posta själv" ? ["Lägg upp själv", "todo"] : p.status === "inget konto" ? ["Inget konto", "no"] : [p.status, ""];
+      h.append(el("b", "", PLAIN[p.plattform] || p.plattform), el("span", "st " + cls, txt)); r.append(h);
+      const foot = [];
+      if (p.sekretess) foot.push("YouTube: " + p.sekretess);
+      if (p.omslag_s != null) foot.push(`Omslag från ${p.omslag_s} s`);
+      if (p.status === "postad" && p.visningar) foot.push(`${Number(p.visningar).toLocaleString("sv-SE")} visningar`);
+      r.append(pvCard(p.plattform, p.konto, p.rubrik, p.text, foot));
+      const sm = el("div", "small");
+      if (p.status === "posta själv") {
+        const cp = el("button", "", "Kopiera texten"); cp.type = "button"; cp.addEventListener("click", () => copy((p.rubrik ? p.rubrik + "\n" : "") + p.text, cp));
+        const u = el("input"); u.type = "url"; u.placeholder = "Klistra in länken till din X-post"; u.style.marginTop = "8px";
+        const up = el("button", "ok", "Upplagd"); up.type = "button";
+        up.addEventListener("click", () => { if (u.value && !u.value.startsWith("https://")) { u.focus(); return; } act("upplagd", {post: p.post_id}, up, u.value.trim()); });
+        sm.append(cp, up); r.append(u);
+      }
+      if (p.status === "postad" && p.url) {
+        const a = el("a", "", "Öppna posten"); a.href = p.url; a.target = "_blank"; a.rel = "noopener"; sm.append(a);
+        const cp = el("button", "", "Kopiera länken"); cp.type = "button"; cp.addEventListener("click", () => copy(p.url, cp)); sm.append(cp);
+        if (k.kampanj_url && k.kampanj_url.startsWith("https://")) { const ka = el("a", "", "Till kampanjen"); ka.href = k.kampanj_url; ka.target = "_blank"; ka.rel = "noopener"; sm.append(ka); }
+        if (!p.inskickad) { const ins = el("button", "ok", "Inskickad"); ins.type = "button"; ins.addEventListener("click", () => act("inskickad", {post: p.post_id}, ins)); sm.append(ins); }
+      }
+      if (sm.childElementCount) r.append(sm);
+      c.append(r);
+    }
+    if ((k.status === "godkänd" || k.status === "delvis postad") && k.plattformar.some(p => p.status === "planerad")) {
+      const sm = el("div", "small");
+      const now = el("button", "ok", "Posta nu"); now.type = "button";
+      now.addEventListener("click", () => { if (confirmBox(now, "Posta nu, utanför 17–21? Tryck igen för att bekräfta.")) act("posta nu", {clip: k.id}, now); });
+      const undo = el("button", "", "Ångra och ändra"); undo.type = "button";
+      undo.addEventListener("click", () => act("ångra", {clip: k.id}, undo));
+      sm.append(now); if (k.status === "godkänd") sm.append(undo); c.append(sm);
+      if (k.status === "godkänd") c.append(el("div", "note", "Ångra lägger tillbaka klippet i kön, där du kan ändra texterna. Det går så länge inget är postat."));
+    }
+    box.append(c);
+  }
+}
+// Första trycket frågar, andra trycket gör det. Ingen popup.
+function confirmBox(btn, text) {
+  if (btn.dataset.sure) return true;
+  btn.dataset.sure = "1"; btn.textContent = "Säker? Tryck igen";
+  btn.closest(".post").append(el("div", "note", text));
+  return false;
+}
+
+const ICONS = {kampanjväljare:"K",spanare:"S",klippare:"✂",granskare:"G",godkännande:"Du",schemaläggare:"P",analytiker:"A"};
+const SOURCES = [["TikTok","#111","T"],["YouTube","#e62117","▶"],["X","#111","X"],["Content Rewards","#7b5cff","CR"],["Whop","#ff6243","W"]];
+let lastLinks = "";
+function renderTop(s) {
+  const f = s.siffror || {}; const busy = (s.agenter || []).filter(a => a.arbetar).length;
+  const chip = (label, value, color, cls) => { const c = el("div", "chip " + (cls || "")); const sm = el("small"); const i = el("i"); i.style.setProperty("--c", color);
+    sm.append(i, document.createTextNode(label)); c.append(sm, el("b", "", String(value))); return c; };
+  $("chips").replaceChildren(
+    chip("Väntar på dig", f["klipp väntar på dig"] ?? 0, "#d98a1c", "me"),
+    chip("Agenter igång", `${busy} av ${(s.agenter || []).length}`, "#2f6fec"),
+    chip("Poster i veckan", s.vecka ?? 0, "#1f9d5b"),
+    chip("Visningar", Number(f["visningar"] || 0).toLocaleString("sv-SE"), "#7b5cff"),
+    chip("Intjänat", "$" + Number(f["intjänat (USD)"] || 0).toFixed(2), "#13a39a"));
+  const l = s.lankar || {}; const key = JSON.stringify(l); if (key === lastLinks) return; lastLinks = key;
+  const box = $("sources"); box.replaceChildren();
+  for (const [n, c, g] of SOURCES) {
+    const urls = (l[n] || []).filter(u => String(u).startsWith("https://"));
+    const pl = el(urls.length ? "a" : "div", "pill");
+    if (urls.length) { pl.href = urls[0]; pl.target = "_blank"; pl.rel = "noopener"; pl.title = urls[0]; } else pl.title = "Ingen sida kopplad än";
+    const i = el("i", "", g); i.style.background = c; pl.append(i, document.createTextNode(n)); box.append(pl);
+  }
+}
+
 function renderAgents(list) {
   const box = $("agents"); box.replaceChildren();
   const orch = list.find(a => a.id === "orkestrator");
-  $("orch").textContent = orch?.nu ? orch.nu.text : (orch?.senast || "");
+  $("orch").textContent = orch?.nu ? `${orch.nu.text} · pågått ${dur(orch.nu.sedan)}` : (orch?.senast || "Väntar på dagens körning");
+  $("orchBox").className = "orch" + (orch?.arbetar ? " busy" : "");
   for (const a of list.filter(a => a.id !== "orkestrator")) {
-    const c = el("div", "agent " + (a.arbetar ? "busy" : a.fel ? "err" : a.senast ? "done" : ""));
+    const c = el("div", "agent " + (a.arbetar ? "busy" : a.fel ? "err" : a.senast ? "done" : "") + (a.id === "godkännande" ? " you" : ""));
+    const h = el("div", "head"); const ic = el("div", "ico", ICONS[a.id] || "?"); ic.style.background = COLORS[a.id] || "#888";
+    h.append(ic, el("b", "", a.namn));
     const st = el("div", "state"); st.append(el("span", "dot"), document.createTextNode(a.arbetar ? "Arbetar nu" : a.fel ? "Fel" : a.senast ? "Klar" : "Inte igång än"));
-    c.append(el("b", "", a.namn), st);
+    c.append(h, st);
     if (a.nu) {
       const n = el("div", "now", a.nu.text);
       if (a.nu.andel != null) { const mt = el("div", "meter"); const i = el("i"); i.style.width = Math.round(100 * a.nu.andel) + "%"; mt.append(i); n.append(mt); }
       c.append(n);
     } else c.append(el("div", "last", a.senast ? a.senast.slice(6) : ""));
+    c.append(el("div", "count", `${a.idag ?? 0} jobb i dag`));
     box.append(c);
   }
 }
@@ -270,17 +495,31 @@ function renderLog(rows) {
 
 function renderInfo(s) {
   const box = $("info"); box.replaceChildren();
-  const item = (title, lines) => { const d = el("div", "item"); d.append(el("b", "", title)); for (const l of lines) if (l) d.append(el("div", "", l)); box.append(d); };
+  const col = title => { const c = el("div", "col"); c.append(el("h3", "", title)); box.append(c); return c; };
+  const ago = t => { if (!t) return "aldrig"; const m = Math.round((Date.now() / 1000 - t) / 60); return m < 1 ? "nyss" : m < 60 ? `${m} min sedan` : m < 1440 ? `${Math.round(m / 60)} h sedan` : `${Math.round(m / 1440)} d sedan`; };
+  const item = (into, title, lines, pct, lamp) => { const d = el("div", "item"); const b = el("b");
+    if (lamp !== undefined) b.append(el("span", "light " + (lamp === true ? "ok" : lamp === false ? "bad" : "")));
+    b.append(document.createTextNode(title)); d.append(b);
+    if (pct != null) { const m = el("div", "meter"); const i = el("i", pct < 10 ? "out" : pct < 30 ? "low" : "ok"); i.style.width = Math.max(2, Math.min(100, pct)) + "%"; m.append(i); d.append(m); }
+    for (const l of lines) if (l) d.append(el("div", "s", l)); into.append(d); };
+  const k1 = col("AI-kvoter i dag");
   for (const k of s.kvoter || []) {
-    const q = k.kvot || {}; const lines = [];
-    if (q["remaining-requests"]) lines.push(`Anrop kvar i dag: ${q["remaining-requests"]} av ${q["limit-requests"]}`);
-    lines.push(`${k["anrop i dag"]} anrop i dag${k["fel i dag"] ? `, ${k["fel i dag"]} fel` : ""}`);
+    const q = k.kvot || {}; const lines = []; let pct = null;
+    if (q["remaining-requests"] && q["limit-requests"]) { pct = 100 * q["remaining-requests"] / q["limit-requests"]; lines.push(`Anrop kvar i dag: ${q["remaining-requests"]} av ${q["limit-requests"]}`); }
+    if (q["remaining-tokens"] && q["limit-tokens"]) lines.push(`Tokens kvar: ${Number(q["remaining-tokens"]).toLocaleString("sv-SE")} av ${Number(q["limit-tokens"]).toLocaleString("sv-SE")} per minut`);
+    lines.push(`${k["anrop i dag"]} anrop i dag${k["fel i dag"] ? `, ${k["fel i dag"]} fel` : ""} · senast ${ago(k.senast)}`);
+    if (k.ok === false && k["senaste fel"]) lines.push("Senaste fel: " + k["senaste fel"]);
     if (k.info) lines.push(k.info);
-    item(k.namn, lines);
+    item(k1, k.namn, lines, pct, k.aktiv ? (k.ok == null ? undefined : k.ok) : false);
   }
-  for (const a of s.konton || []) item(`${a.plattform} · ${a.handle}`, [`${a.idag} av ${a.max} poster senaste dygnet`]);
-  if (s.dator) item("Datorn", [`Ledigt: ${s.dator.ledigt_gb} GB`, `Klipp: ${s.dator.klipp_mb} MB`]);
-  if (s.postfonster) item("Postning", [`Poster går ut mellan ${s.postfonster}`, s.youtube_sekretess === "unlisted" ? "YouTube: olistad först" : "YouTube: offentlig"]);
+  const k2 = col("Konton, poster senaste dygnet");
+  if (!(s.konton || []).length) k2.append(el("div", "empty", "Inga konton kopplade."));
+  for (const a of s.konton || []) item(k2, `${a.plattform} · ${a.handle}`, [`${a.idag} av ${a.max} poster · nisch: ${a.nisch}`, a.aktiv ? "" : "Pausat"], 100 * (1 - a.idag / Math.max(1, a.max)), a.aktiv);
+  const k3 = col("Kampanjer och dator");
+  if (!(s.kampanjer || []).length) k3.append(el("div", "empty", "Inga aktiva kampanjer än."));
+  for (const c of s.kampanjer || []) item(k3, c.namn, [`${c.plattform}${c.cpm != null ? ` · $${c.cpm} per 1 000 visningar` : ""}${c.budget != null ? ` · budget kvar $${c.budget}` : ""}`]);
+  if (s.postfonster !== undefined) item(k3, "Postning", [`Poster går ut ${s.postfonster || "alla timmar"}`, s.youtube_sekretess === "unlisted" ? "YouTube: olistad först" : "YouTube: offentlig"]);
+  if (s.dator) item(k3, "Datorn", [`Ledigt på disken: ${s.dator.ledigt_gb} GB av ${s.dator.totalt_gb} GB`, `Klippmappen: ${s.dator.klipp_mb} MB, ${s.dator.klipp_st} filer`], 100 * s.dator.ledigt_gb / Math.max(1, s.dator.totalt_gb));
 }
 
 sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") start(); });
