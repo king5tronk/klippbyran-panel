@@ -2,14 +2,24 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17171a">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Klippbyrån</title>
 <meta name="robots" content="noindex">
 <style>
 :root{--bg:#f4f3ef;--card:#fff;--ink:#17171a;--muted:#6b6b73;--line:#dddbd3;--blue:#2f6fec;--green:#1f9d5b;--red:#d64545;--amber:#d98a1c}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1100px;margin:0 auto;padding:18px 14px 60px}
+main{max-width:1100px;margin:0 auto;padding:0 14px calc(90px + env(safe-area-inset-bottom))}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.live{width:9px;height:9px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px}.live.stale{background:var(--amber)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;border-radius:0;background:none;font-size:12px;font-weight:600;color:var(--muted);padding:9px 4px;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabs button b{font-size:18px;line-height:1}.tabs button[aria-selected=true]{color:var(--ink)}
+.tabs .badge{background:var(--red);color:#fff;border-radius:9px;font-size:10.5px;padding:0 6px;margin-left:3px}
+li,.why,.last,.now,.item{overflow-wrap:anywhere}
 h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em;text-transform:uppercase}
 h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}h2 small{color:var(--muted);font-weight:500}
 .sub{color:var(--muted);font-size:13px}
@@ -22,9 +32,21 @@ h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;ali
 .dot{width:8px;height:8px;border-radius:50%;background:#c4c2bb}.busy .dot{background:var(--blue)}.err .dot{background:var(--red)}.done .dot{background:var(--green)}
 .last{font-size:12px;margin-top:4px;color:#3d3d44}.now{font-size:12.5px;color:#1d3f8f;font-weight:600;margin-top:4px}
 .meter{height:6px;border-radius:9px;background:#ecebe6;overflow:hidden;margin:5px 0}.meter i{display:block;height:100%;background:var(--blue)}
-.queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-.clip{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fcfcfa}
-.clip video{width:100%;aspect-ratio:9/16;background:#000;display:block;object-fit:contain}
+.queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.tile{position:relative;border:0;padding:0;border-radius:12px;overflow:hidden;background:#000;cursor:pointer;aspect-ratio:9/16;min-height:0}
+.tile video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.tile .cap{position:absolute;left:0;right:0;bottom:0;padding:18px 7px 7px;background:linear-gradient(transparent,#000c);color:#fff;font-size:11.5px;font-weight:700;text-align:left;line-height:1.2}
+.tile .score{position:absolute;top:6px;left:6px;background:#fffe;color:#111;border-radius:7px;font-size:11px;font-weight:800;padding:1px 6px}
+.tile .len{position:absolute;top:6px;right:6px;background:#0009;color:#fff;border-radius:7px;font-size:11px;padding:1px 6px}
+dialog{border:0;padding:0;border-radius:16px;width:min(560px,100vw);max-height:100dvh;background:var(--card)}
+dialog::backdrop{background:#000b}
+@media(max-width:600px){dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}}
+.big{display:flex;flex-direction:column;max-height:100dvh}
+.big video{width:100%;max-height:62dvh;background:#000;display:block;object-fit:contain}
+.big .meta{padding:12px 14px 18px;overflow:auto}
+.big .btns{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(6px + env(safe-area-inset-bottom));margin-top:8px}
+.close{position:absolute;top:10px;right:10px;z-index:2;flex:none;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:#000a;color:#fff;border:0;font-size:20px;line-height:1}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:10px}.nav button{font-weight:600;font-size:13px;padding:8px}
 .clip .meta{padding:10px}.why{font-size:12.5px;color:var(--muted);margin-top:4px}
 details{border:1px solid #eeece6;border-radius:9px;padding:6px 8px;background:#fff;margin-top:8px}
 summary{cursor:pointer;font-weight:700;font-size:13px;min-height:28px;display:flex;align-items:center}
@@ -46,6 +68,11 @@ time{color:var(--muted);font-variant-numeric:tabular-nums}.fel{color:var(--red)}
 .err{color:var(--red);font-size:13px}.empty{color:var(--muted);text-align:center;padding:20px 0}
 .link{background:none;border:0;color:var(--blue);padding:0;min-height:0;font-weight:600;flex:none;cursor:pointer}
 .stale{color:var(--amber)}
+@media(max-width:899px){section.panel{display:none}section.panel.on{display:block}h1{font-size:20px}
+ .agents{grid-template-columns:1fr}.agent{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+ .agent .state{justify-self:end}.agent .now,.agent .last{grid-column:1/-1}
+ .kv{grid-template-columns:1fr}ol{max-height:none}}
+@media(min-width:900px){.tabs{display:none}main{padding-bottom:40px}}
 </style>
 </head>
 <body>
@@ -60,14 +87,21 @@ time{color:var(--muted);font-variant-numeric:tabular-nums}.fel{color:var(--red)}
   </form>
 
   <div id="app" hidden>
-    <div class="top">
-      <div><h1>Klippbyrån</h1><div class="sub" id="upd">Laddar ...</div></div>
+    <div class="bar">
+      <div><h1>Klippbyrån</h1><div class="sub"><span class="live" id="liveDot"></span><span id="upd">Laddar ...</span></div></div>
       <button class="link" id="logout" type="button">Logga ut</button>
     </div>
-    <section class="panel"><h2>Väntar på dig <small id="qcount"></small></h2><div class="queue" id="queue"></div></section>
-    <section class="panel"><h2>Agenterna <small id="orch"></small></h2><div class="agents" id="agents"></div></section>
-    <section class="panel"><h2>Vad som hänt <small>senaste överst</small></h2><ol id="log"></ol></section>
-    <section class="panel"><h2>AI-kvoter, konton och dator</h2><div class="kv" id="info"></div></section>
+    <nav class="tabs" id="tabs">
+      <button type="button" data-tab="ko" aria-selected="true"><b>▶</b><span>Kö<span class="badge" id="badge" hidden></span></span></button>
+      <button type="button" data-tab="agenter" aria-selected="false"><b>●</b>Agenter</button>
+      <button type="button" data-tab="logg" aria-selected="false"><b>≡</b>Logg</button>
+      <button type="button" data-tab="info" aria-selected="false"><b>i</b>Överblick</button>
+    </nav>
+    <section class="panel on" data-sec="ko"><h2>Väntar på dig <small id="qcount"></small></h2><div class="queue" id="queue"></div></section>
+    <dialog id="dlg"></dialog>
+    <section class="panel" data-sec="agenter"><h2>Agenterna <small id="orch"></small></h2><div class="agents" id="agents"></div></section>
+    <section class="panel" data-sec="logg"><h2>Vad som hänt <small>senaste överst</small></h2><ol id="log"></ol></section>
+    <section class="panel" data-sec="info"><h2>AI-kvoter, konton och dator</h2><div class="kv" id="info"></div></section>
   </div>
 </main>
 
@@ -102,6 +136,11 @@ $("login").addEventListener("submit", async e => {
   if (error) { $("loginErr").textContent = "Fel e-post eller lösenord."; return; }
   $("pw").value = ""; start();
 });
+for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => {
+  for (const x of document.querySelectorAll("#tabs button")) x.setAttribute("aria-selected", x === b);
+  for (const sec of document.querySelectorAll("section.panel")) sec.classList.toggle("on", sec.dataset.sec === b.dataset.tab);
+  scrollTo(0, 0);
+});
 $("logout").addEventListener("click", async () => { await sb.auth.signOut(); lastQueue = ""; start(); });
 
 async function load() {
@@ -113,44 +152,80 @@ async function load() {
   if (q.error) { $("upd").textContent = "Kunde inte läsa kön: " + q.error.message; return; }
   const s = st.data?.data || {};
   const age = st.data ? (Date.now() - Date.parse(st.data.updated_at)) / 1000 : null;
-  $("upd").textContent = age === null ? "Datorn har inte synkat än." :
-    age > 120 ? `Senast från datorn för ${dur(age)} sedan. Är datorn och panelen igång?` : `Uppdaterad från datorn för ${dur(age)} sedan`;
-  $("upd").className = "sub" + (age === null || age > 120 ? " stale" : "");
+  $("liveDot").className = "live" + (age === null || age > 120 ? " stale" : "");
+  $("upd").textContent = age === null ? "Datorn har inte synkat än" : age > 120 ? `Datorn tyst i ${dur(age)}` : `Live · ${dur(age)} sedan`;
   renderQueue(q.data || []);
   renderAgents(s.agenter || []);
   renderLog(ev.data || []);
   renderInfo(s);
 }
 
+let rowsNow = [];
+const urls = {};
+async function signed(key) {
+  if (!urls[key]) urls[key] = sb.storage.from("clip-klipp").createSignedUrl(key, 6 * 3600).then(({data}) => data?.signedUrl || "");
+  return urls[key];
+}
+
 function renderQueue(rows) {
-  $("qcount").textContent = rows.length ? `${rows.length} klipp` : "";
+  rowsNow = rows;
+  $("qcount").textContent = rows.length ? `${rows.length} klipp · tryck för att granska` : "";
+  $("badge").hidden = !rows.length; $("badge").textContent = rows.length;
   const key = JSON.stringify(rows.map(r => [r.id, r.video_key]));
   if (key === lastQueue) return;          // bygg inte om medan du tittar eller skriver
   lastQueue = key;
   const box = $("queue"); box.replaceChildren();
   if (!rows.length) { box.append(el("div", "empty", "Inget väntar på dig just nu.")); return; }
-  for (const r of rows) {
-    const c = el("div", "clip"); const v = el("video"); v.controls = true; v.playsInline = true; v.preload = "metadata";
-    sb.storage.from("clip-klipp").createSignedUrl(r.video_key, 6 * 3600).then(({data}) => { if (data) v.src = data.signedUrl + "#t=0.5"; });
-    const m = el("div", "meta"); m.append(el("b", "", r.title || "Klipp " + r.id),
-      el("div", "why", `${r.seconds ? Math.round(r.seconds) + " s · " : ""}${r.review || ""}`));
-    const fields = {}; const t = r.drafts || {};
-    for (const [p, cap] of Object.entries(t.plattformar || {})) {
-      const d = el("details"); d.append(el("summary", "", PNAMES[p] || p)); const f = {};
-      for (const [k, label, tag] of [["title","Rubrik","input"],["text","Text","textarea"],["hashtags","Hashtags","input"]]) {
-        d.append(el("label", "", label)); const i = el(tag); i.value = cap[k] || ""; f[k] = i; d.append(i);
-      }
-      fields[p] = f; m.append(d);
-    }
-    if (t.källa) m.append(el("div", "fixed", "Läggs alltid till: " + t.källa));
-    if (t.reklam) m.append(el("div", "fixed", "Kampanjen kräver reklammärkning: #ad läggs alltid till"));
-    const b = el("div", "btns"); const ok = el("button", "ok", "Godkänn"); const no = el("button", "", "Avvisa");
-    ok.type = no.type = "button";
-    ok.addEventListener("click", () => decide(r, "godkänd", fields, [ok, no]));
-    no.addEventListener("click", () => decide(r, "avvisad", null, [ok, no]));
-    b.append(ok, no); m.append(b); c.append(v, m); box.append(c);
-  }
+  rows.forEach((r, i) => {
+    const t = el("button", "tile"); t.type = "button"; t.setAttribute("aria-label", "Granska " + (r.title || "klipp"));
+    const v = el("video"); v.muted = true; v.playsInline = true; v.preload = "metadata";
+    signed(r.video_key).then(u => { if (u) v.src = u + "#t=1"; });
+    t.append(v, el("span", "cap", r.title || "Klipp " + r.id));
+    if (r.score != null) t.append(el("span", "score", "★ " + Math.round(r.score)));
+    if (r.seconds) t.append(el("span", "len", Math.round(r.seconds) + " s"));
+    t.addEventListener("click", () => openClip(i));
+    box.append(t);
+  });
 }
+
+function openClip(i) {
+  const r = rowsNow[i]; if (!r) return;
+  const dlg = $("dlg"); dlg.replaceChildren();
+  const wrap = el("div", "big");
+  const x = el("button", "close", "×"); x.type = "button"; x.setAttribute("aria-label", "Stäng");
+  x.addEventListener("click", () => dlg.close());
+  const v = el("video"); v.controls = true; v.playsInline = true; v.autoplay = true;
+  signed(r.video_key).then(u => { if (u) v.src = u; });
+  const m = el("div", "meta"); m.append(el("b", "", r.title || "Klipp " + r.id),
+    el("div", "why", `${r.seconds ? Math.round(r.seconds) + " s · " : ""}${r.review || ""}`));
+  const fields = {}; const t = r.drafts || {};
+  for (const [p, cap] of Object.entries(t.plattformar || {})) {
+    const d = el("details"); d.append(el("summary", "", PNAMES[p] || p)); const f = {};
+    for (const [k, label, tag] of [["title","Rubrik","input"],["text","Text","textarea"],["hashtags","Hashtags","input"]]) {
+      d.append(el("label", "", label)); const inp = el(tag); inp.value = cap[k] || ""; f[k] = inp; d.append(inp);
+    }
+    fields[p] = f; m.append(d);
+  }
+  if (t.källa) m.append(el("div", "fixed", "Läggs alltid till: " + t.källa));
+  if (t.reklam) m.append(el("div", "fixed", "Kampanjen kräver reklammärkning: #ad läggs alltid till"));
+  const b = el("div", "btns"); const ok = el("button", "ok", "Godkänn"); const no = el("button", "", "Avvisa");
+  ok.type = no.type = "button";
+  ok.addEventListener("click", async () => { if (await decide(r, "godkänd", fields, [ok, no])) next(i); });
+  no.addEventListener("click", async () => { if (await decide(r, "avvisad", null, [ok, no])) next(i); });
+  b.append(ok, no); m.append(b);
+  const nav = el("div", "nav"); const prev = el("button", "", "‹ Förra"); const nxt = el("button", "", "Nästa ›");
+  prev.type = nxt.type = "button"; prev.disabled = i === 0; nxt.disabled = i >= rowsNow.length - 1;
+  prev.addEventListener("click", () => openClip(i - 1)); nxt.addEventListener("click", () => openClip(i + 1));
+  nav.append(prev, el("span", "sub", `${i + 1} av ${rowsNow.length}`), nxt); m.append(nav);
+  wrap.append(x, v, m); dlg.append(wrap);
+  if (!dlg.open) dlg.showModal();
+}
+// Efter ett beslut: visa nästa klipp i kön, eller stäng när kön är tom.
+function next(i) {
+  const left = rowsNow.filter((_, j) => j !== i); rowsNow = left;
+  if (left.length) openClip(Math.min(i, left.length - 1)); else $("dlg").close();
+}
+$("dlg").addEventListener("close", () => { const v = $("dlg").querySelector("video"); if (v) v.pause(); });
 
 async function decide(r, status, fields, btns) {
   btns.forEach(x => x.disabled = true);
@@ -161,8 +236,9 @@ async function decide(r, status, fields, btns) {
     upd.drafts = d;
   }
   const {error} = await sb.from("clip_queue").update(upd).eq("id", r.id);
-  if (error) { btns.forEach(x => x.disabled = false); alertBox(btns[0], "Gick inte att spara: " + error.message); return; }
+  if (error) { btns.forEach(x => x.disabled = false); alertBox(btns[0], "Gick inte att spara: " + error.message); return false; }
   lastQueue = ""; load();
+  return true;
 }
 function alertBox(near, text) { const e = el("div", "err", text); near.parentElement.after(e); }
 
