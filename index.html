@@ -172,6 +172,9 @@ time{color:var(--muted);font-variant-numeric:tabular-nums}.fel{color:var(--red)}
         </section>
         <section class="panel on" data-sec="ko"><h2>Väntar på dig <small id="qcount"></small></h2><div class="queue" id="queue"></div></section>
         <section class="panel" data-sec="postning"><h2>Efter godkänt <small id="pwin"></small></h2><div class="posts" id="posts"></div></section>
+        <section class="panel" data-sec="info"><h2>Kampanjförslag <small>Kampanjväljaren letar själv, bäst först</small></h2>
+          <div class="note">Öppna kampanjen och gå med själv, eftersom du godkänner villkoren. Tryck sedan "Jag har gått med". Klistra gärna in länken till briefen, så läser Spanaren reglerna och hämtar klippen.</div>
+          <div class="posts" id="offers"></div></section>
         <section class="panel" data-sec="info"><h2>Överblick <small>AI-kvoter, konton, kampanjer och dator</small></h2><div class="cols" id="info"></div></section>
       </div>
     </div>
@@ -264,6 +267,7 @@ async function load() {
   renderQueue(q.data || []);
   renderTop(s);
   renderPosts(s.efter || []);
+  renderOffers(s.forslag || []);
   renderAgents(s.agenter || []);
   renderLog(ev.data || []);
   renderInfo(s);
@@ -430,6 +434,25 @@ function renderPosts(list) {
       if (k.status === "godkänd") c.append(el("div", "note", "Ångra lägger tillbaka klippet i kön, där du kan ändra texterna. Det går så länge inget är postat."));
     }
     box.append(c);
+  }
+}
+let lastOffers = "";
+function renderOffers(list) {
+  const key = JSON.stringify(list); const box = $("offers");
+  if (key === lastOffers || box.contains(document.activeElement)) return; lastOffers = key; box.replaceChildren();
+  if (!list.length) { box.append(el("div", "empty", "Inga förslag än. Kampanjväljaren letar i nästa körning.")); return; }
+  for (const o of list) {
+    const c = el("div", "post"); const a = el("a", "", o.namn); a.href = o.url; a.target = "_blank"; a.rel = "noopener";
+    a.style.fontWeight = "700"; a.style.color = "inherit";
+    const meta = [o.cpm != null ? `$${o.cpm} per 1 000` : "", o.budget != null ? `$${Math.round(o.budget).toLocaleString("sv-SE")} kvar` : "", o.plattformar].filter(Boolean).join(" · ");
+    c.append(a, el("div", "camp", meta), el("div", "note", o.varför));
+    const u = el("input"); u.type = "url"; u.placeholder = "Länk till briefen (valfritt)"; u.style.marginTop = "8px";
+    const sm = el("div", "small"); const b = el("button", "ok", "Jag har gått med"); b.type = "button";
+    b.addEventListener("click", () => { const v = u.value.trim(); if (v && !v.startsWith("https://")) { u.focus(); return; }
+      sb.from("clip_actions").insert({action: "gick med", offer_id: o.id, url: v || null}).then(({error}) => {
+        c.append(el("div", error ? "err" : "note", error ? "Gick inte: " + error.message : "Skickat till datorn. Kampanjen läggs in och briefen läses."));
+        if (!error) b.disabled = true; }); });
+    sm.append(b); c.append(u, sm); box.append(c);
   }
 }
 // Första trycket frågar, andra trycket gör det. Ingen popup.
