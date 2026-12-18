@@ -214,11 +214,12 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {auth: {storageKey
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => {const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e;};
 const COLORS = {orkestrator:"#17171a",kampanjväljare:"#7b5cff",spanare:"#e05d9b",klippare:"#2f6fec",granskare:"#13a39a",godkännande:"#d98a1c",schemaläggare:"#1f9d5b",analytiker:"#8a6a3f"};
-const PNAMES = {tiktok:"TikTok", youtube:"YouTube", x:"X (postar du själv)"};
+const PNAMES = {tiktok:"TikTok", youtube:"YouTube", x:"X (postar du själv)", instagram:"Instagram (Reels)"};
 const dur = s => {s = Math.max(0, Math.round(s)); return s < 60 ? `${s} s` : `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;};
 let me = null, lastQueue = "", lastPosts = "", timer = null, S = {};
-const PICON = {tiktok: ["#111", "T"], youtube: ["#e62117", "▶"], x: ["#111", "X"]};
-const PLAIN = {tiktok: "TikTok", youtube: "YouTube", x: "X"};
+const PICON = {tiktok: ["#111", "T"], youtube: ["#e62117", "▶"], x: ["#111", "X"], instagram: ["#d62976", "◎"]};
+const PLAIN = {tiktok: "TikTok", youtube: "YouTube", x: "X", instagram: "Instagram"};
+const ONE_TEXT = p => p === "x" || p === "instagram";   // ingen rubrik: rubriken blir första raden
 
 // Samma regler som compose() i scheduler.py: #ad och källan kan inte försvinna.
 function compose(cap, credit, ad) {
@@ -245,8 +246,8 @@ function pvCard(p, handle, title, text, foot) {
   const i = el("i", "", g); i.style.background = bg;
   who.append(i, document.createTextNode(`${PLAIN[p] || p} · ${handle ? "@" + handle : "inget konto kopplat"}`));
   c.append(who);
-  if (p !== "x" && title) c.append(el("div", "t", title));
-  c.append(el("div", "x", p === "x" && title ? title + "\n" + text : text));
+  if (!ONE_TEXT(p) && title) c.append(el("div", "t", title));
+  c.append(el("div", "x", ONE_TEXT(p) && title ? title + "\n" + text : text));
   for (const f of [].concat(foot || [])) if (f) c.append(el("div", "when", f));
   return c;
 }
@@ -405,7 +406,7 @@ async function copy(text, btn) {
   catch { prompt("Kopiera:", text); }
 }
 
-const UPLOAD = {youtube: "https://www.youtube.com/upload", tiktok: "https://www.tiktok.com/upload"};
+const UPLOAD = {youtube: "https://www.youtube.com/upload", tiktok: "https://www.tiktok.com/upload", instagram: "https://www.instagram.com/"};
 const FILES = {};
 // En bock per plattform: syns direkt var klippet redan ligger ute
 function checks(k) {
@@ -492,13 +493,13 @@ function renderPosts(list) {
       r.append(pvCard(p.plattform, p.konto, p.rubrik, p.text, foot));
       const sm = el("div", "small");
       if (p.status === "posta själv") {
-        if (p.plattform === "youtube" || p.plattform === "tiktok") {
+        if (["youtube", "tiktok", "instagram"].includes(p.plattform)) {
           const isNow = dags[p.plattform] === p.post_id;
           if (isNow) r.append(el("div", "dags", `Dags nu: publicera på ${PLAIN[p.plattform]}`));
           const me = el("button", "ok" + (isNow ? " dagsbtn" : ""), "Publicera åt mig"); me.type = "button";
           me.addEventListener("click", () => { if (confirmBox(me, `Claude öppnar ${PLAIN[p.plattform]} i din Chrome på datorn, laddar upp klippet med texten ovan och publicerar. Titta gärna på skärmen. Tryck igen för att starta.`)) act("publicera åt mig", {post: p.post_id}, me); });
           sm.append(me);
-          if (p.schema_tid) {
+          if (p.schema_tid && p.plattform !== "instagram") {   // Instagram på webben kan inte schemalägga
             const tid = new Date(p.schema_tid * 1000).toLocaleString("sv-SE", {weekday: "short", hour: "2-digit", minute: "2-digit"});
             const sc = el("button", "", `Schemalägg åt mig (${tid})`); sc.type = "button";
             sc.addEventListener("click", () => { if (confirmBox(sc, `Claude laddar upp klippet i din Chrome nu och schemalägger det i ${PLAIN[p.plattform]} till ${tid}. Sedan publicerar ${PLAIN[p.plattform]} själv, även om du sover. Tryck igen för att starta.`)) act("publicera åt mig", {post: p.post_id}, sc, null, {schema: true}); });
@@ -508,9 +509,9 @@ function renderPosts(list) {
         if (k.video_key) { const dl = el("button", "", "Eller ladda ner klippet"); dl.type = "button";
           dl.addEventListener("click", () => download(k, dl)); sm.append(dl); }
         if (UPLOAD[p.plattform]) { const op = el("a", "", `Öppna ${PLAIN[p.plattform]}-uppladdning`); op.href = UPLOAD[p.plattform]; op.target = "_blank"; op.rel = "noopener"; sm.append(op); }
-        if (p.plattform !== "x" && p.rubrik) { const ct = el("button", "", "Kopiera rubriken"); ct.type = "button"; ct.addEventListener("click", () => copy(p.rubrik, ct)); sm.append(ct); }
-        const cp = el("button", "", p.plattform === "x" ? "Kopiera texten" : "Kopiera beskrivningen"); cp.type = "button";
-        cp.addEventListener("click", () => copy(p.plattform === "x" && p.rubrik ? p.rubrik + "\n" + p.text : p.text, cp));
+        if (!ONE_TEXT(p.plattform) && p.rubrik) { const ct = el("button", "", "Kopiera rubriken"); ct.type = "button"; ct.addEventListener("click", () => copy(p.rubrik, ct)); sm.append(ct); }
+        const cp = el("button", "", ONE_TEXT(p.plattform) ? "Kopiera texten" : "Kopiera beskrivningen"); cp.type = "button";
+        cp.addEventListener("click", () => copy(ONE_TEXT(p.plattform) && p.rubrik ? p.rubrik + "\n" + p.text : p.text, cp));
         const u = el("input"); u.type = "url"; u.placeholder = `Klistra in länken till din ${PLAIN[p.plattform] || ""}-post`; u.style.marginTop = "8px";
         const up = el("button", "ok", "Upplagd"); up.type = "button";
         up.addEventListener("click", () => { if (u.value && !u.value.startsWith("https://")) { u.focus(); return; } act("upplagd", {post: p.post_id}, up, u.value.trim()); });
