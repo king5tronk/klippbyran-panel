@@ -81,6 +81,13 @@ time{color:var(--muted);font-variant-numeric:tabular-nums}.fel{color:var(--red)}
 .sec-title{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:14px 0 2px}
 .post{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;margin-top:10px}
 .post>b{display:block}.post .camp{font-size:12px;color:var(--muted)}
+.checks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px}
+.checks .ck{border-radius:999px;padding:3px 10px;font-size:12.5px;border:1px solid #ddd9cf;background:#faf9f6;color:#555}
+.checks .ck.yes{background:#22b066;border-color:#22b066;color:#fff;font-weight:600}
+.checks .ck.wait{background:#fff6e0;border-color:#f0c24b;color:#7a5600}
+.checks .ck.off{opacity:.45}
+.checks .ck small{font-weight:400;opacity:.9}
+.checks .ckn{font-size:12.5px;color:#777}.checks .ckn.full{color:#1a8a50}
 .prow{border-top:1px solid #eeece6;margin-top:10px;padding-top:10px}
 .prow.live{border:2px solid #22b066;border-radius:12px;background:linear-gradient(180deg,#e9f9f0,#f6fdf9);padding:10px;box-shadow:0 0 0 4px #22b06622,0 0 18px #22b06655;animation:glow 2.4s ease-in-out infinite}
 .prow.live .st.done{background:#22b066;color:#fff;font-size:12.5px;padding:3px 11px}
@@ -400,6 +407,35 @@ async function copy(text, btn) {
 
 const UPLOAD = {youtube: "https://www.youtube.com/upload", tiktok: "https://www.tiktok.com/upload"};
 const FILES = {};
+// En bock per plattform: syns direkt var klippet redan ligger ute
+function checks(k) {
+  const row = el("div", "checks"), by = {};
+  for (const p of k.plattformar) by[p.plattform] = p;
+  const all = ["youtube", "tiktok", "x", "instagram"];
+  let done = 0, total = 0;
+  for (const pf of all) {
+    const p = by[pf];
+    let mark, cls, tip;
+    if (!p) { mark = "–"; cls = "off"; tip = pf === "instagram" ? "inte kopplat än" : "ingår inte"; }
+    else if (p.status === "postad") { mark = "✓"; cls = "yes"; tip = p.visningar ? Number(p.visningar).toLocaleString("sv-SE") + " visn." : "ute"; done++; total++; }
+    else if (p.status === "inget konto") { mark = "–"; cls = "off"; tip = "inget konto"; }
+    else if (p.status === "planerad") { mark = "🕒"; cls = "wait"; tip = p.när ? when(p.när) : "planerad"; total++; }
+    else { mark = "○"; cls = "no"; tip = "inte postad"; total++; }
+    const ch = el("span", "ck " + cls, `${mark} ${PLAIN[pf] || "Instagram"}`); ch.title = tip;
+    if (cls === "yes" || cls === "wait") ch.append(el("small", "", " " + tip));
+    row.append(ch);
+  }
+  row.prepend(el("b", "ckn" + (total && done === total ? " full" : ""), `${done}/${total}`));
+  return row;
+}
+
+function viewsText(p) {
+  if (!p.url) return "Visningar: syns när länken finns";
+  const n = Number(p.visningar || 0).toLocaleString("sv-SE");
+  const usd = p.intjänat ? ` · ca $${Number(p.intjänat).toFixed(2)}` : "";
+  return p.visningar_tid ? `👁 ${n} visningar${usd} · uppdaterat ${when(p.visningar_tid)}` : `👁 ${n} visningar · hämtas inom en timme`;
+}
+
 async function download(k, btn) {
   // I mobilen: första trycket hämtar, andra öppnar delningen (Spara video, TikTok, YouTube).
   if (FILES[k.id]) { try { await navigator.share({files: [FILES[k.id]]}); } catch (e) { /* du stängde delningen */ } return; }
@@ -439,6 +475,7 @@ function renderPosts(list) {
   for (const k of list) {
     const c = el("div", "post" + (k.plattformar.length && k.plattformar.every(p => p.status === "postad") ? " alllive" : ""));
     c.append(el("b", "", k.title || "Klipp " + k.id), el("div", "camp", k.kampanj ? "Kampanj: " + k.kampanj : "Ingen kampanj (testklipp)"));
+    c.append(checks(k));
     for (const p of k.plattformar) {
       const r = el("div", "prow" + (p.status === "postad" ? " live" : "")); const h = el("div", "head");
       const [txt, cls] = p.status === "planerad" ? [p.själv ? "Klar att lägga upp om en minut" : `Postas ${when(p.när)}`, "plan"] : p.status === "postad" ? [p.inskickad ? "✓ Publicerad · inskickad" : "✓ Publicerad", "done"]
@@ -447,7 +484,7 @@ function renderPosts(list) {
       const foot = [];
       if (p.sekretess) foot.push("YouTube: " + p.sekretess);
       if (p.omslag_s != null) foot.push(`Omslag från ${p.omslag_s} s`);
-      if (p.status === "postad" && p.visningar) foot.push(`${Number(p.visningar).toLocaleString("sv-SE")} visningar`);
+      if (p.status === "postad") foot.push(viewsText(p));
       if (p.plattform === "tiktok" && p.status === "postad" && !p.url) foot.push("TikTok bearbetar videon. Det kan ta några minuter innan den syns på profilen.");
       if (p.plattform === "tiktok" && p.status === "planerad" && !p.själv && !(p.tiktok_val && p.tiktok_val.samtycke)) {
         h.querySelector(".st").textContent = "Väntar på ditt val nedan"; r.append(ttBox(k, p)); c.append(r); continue;
