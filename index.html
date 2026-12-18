@@ -440,9 +440,14 @@ function renderPosts(list) {
       r.append(pvCard(p.plattform, p.konto, p.rubrik, p.text, foot));
       const sm = el("div", "small");
       if (p.status === "posta själv") {
-        if (k.video_key) { const dl = el("button", "ok", "1. Ladda ner klippet"); dl.type = "button";
+        if (p.plattform === "youtube" || p.plattform === "tiktok") {
+          const me = el("button", "ok", "Publicera åt mig"); me.type = "button";
+          me.addEventListener("click", () => { if (confirmBox(me, `Claude öppnar ${PLAIN[p.plattform]} i din Chrome på datorn, laddar upp klippet med texten ovan och publicerar. Titta gärna på skärmen. Tryck igen för att starta.`)) act("publicera åt mig", {post: p.post_id}, me); });
+          sm.append(me);
+        }
+        if (k.video_key) { const dl = el("button", "", "Eller ladda ner klippet"); dl.type = "button";
           dl.addEventListener("click", () => download(k, dl)); sm.append(dl); }
-        if (UPLOAD[p.plattform]) { const op = el("a", "", `2. Öppna ${PLAIN[p.plattform]}-uppladdning`); op.href = UPLOAD[p.plattform]; op.target = "_blank"; op.rel = "noopener"; sm.append(op); }
+        if (UPLOAD[p.plattform]) { const op = el("a", "", `Öppna ${PLAIN[p.plattform]}-uppladdning`); op.href = UPLOAD[p.plattform]; op.target = "_blank"; op.rel = "noopener"; sm.append(op); }
         if (p.plattform !== "x" && p.rubrik) { const ct = el("button", "", "Kopiera rubriken"); ct.type = "button"; ct.addEventListener("click", () => copy(p.rubrik, ct)); sm.append(ct); }
         const cp = el("button", "", p.plattform === "x" ? "Kopiera texten" : "Kopiera beskrivningen"); cp.type = "button";
         cp.addEventListener("click", () => copy(p.plattform === "x" && p.rubrik ? p.rubrik + "\n" + p.text : p.text, cp));
