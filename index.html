@@ -133,7 +133,35 @@ details.prow.ute{border:2px solid #22b066;border-radius:12px;padding:6px 10px}
  .agents{grid-template-columns:1fr}.agent{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
  .agent .state{justify-self:end}.agent .now,.agent .last{grid-column:1/-1}
  .kv{grid-template-columns:1fr}ol{max-height:none}}
-@media(min-width:900px){.tabs{display:none}}
+.tabs{display:flex;grid-template-columns:none;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 1 0;min-width:0;font-size:10.5px;padding:8px 1px}.tabs button b{font-size:16px}
+.tabs .badge{position:absolute;margin:-4px 0 0 6px;font-size:9.5px;padding:0 5px}.tabs button span{position:relative;white-space:nowrap}
+.banner{margin-top:10px;border-radius:12px;padding:10px 12px;background:#fbe5e5;border:1px solid #f1bcbc;color:#7d1f1f;font-size:13.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner b{flex:1 1 220px}.banner button{flex:none;min-height:36px;padding:6px 12px;font-size:13px}
+.h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:16px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.h3 small{text-transform:none;letter-spacing:0}
+.lamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.lamp{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:#fcfcfa;font-size:12.5px;cursor:pointer}
+.lamp b{display:flex;align-items:center;font-size:13.5px}.lamp .s{color:var(--muted)}
+.light.warn{background:var(--amber)}
+.needs{display:grid;gap:8px}
+.need{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:10px;padding:9px 12px;background:#fff;cursor:pointer;font-size:13.5px}
+.need.bad{border-left-color:var(--red)}.need.ok{border-left-color:var(--green);cursor:default;color:var(--muted)}
+.need b{font-size:18px;min-width:28px;text-align:center}
+.errs li{display:block}.errs li .fel{margin-top:2px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.filters select,.filters input[type=search]{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:7px;flex:1 1 160px;width:auto}
+.tgl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);margin:0}.tgl input{width:auto}
+#log li.isfel{background:#fff6f6}
+.chn td{cursor:default;vertical-align:top}.chn td.c{min-width:150px}.chn .h{font-weight:700}.chn .m{font-size:11.5px;color:var(--muted)}
+.chn td.bad{background:#fff3f3;cursor:pointer}.chn td.no{color:#b5b3ac}.chn .x{color:var(--red);font-weight:800}.chn .v{color:var(--green);font-weight:800}
+@media(min-width:900px){
+  .layout{grid-template-columns:190px 1fr !important}
+  .tabs{position:sticky;top:14px;flex-direction:column;border:1px solid var(--line);border-radius:16px;padding:8px;overflow:visible;background:var(--card)}
+  .tabs button{flex:none;flex-direction:row;justify-content:flex-start;gap:10px;min-height:42px;font-size:14px;border-radius:10px;padding:8px 12px;min-width:0}
+  .tabs button b{font-size:18px}.tabs .badge{position:static;margin-left:6px;font-size:10.5px}
+  .tabs button[aria-selected=true]{background:#f1f0ea}
+  .main>section.panel{display:none}.main>section.panel.on{display:block}
+}
 
 /* Delar som båda bredderna använder */
 .chips{display:none;gap:8px;flex-wrap:wrap}
@@ -158,8 +186,7 @@ details.prow.ute{border:2px solid #22b066;border-radius:12px;padding:6px 10px}
   .bar h1{font-size:30px}.chips{display:flex;margin-left:auto}
   .layout{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start;margin-top:14px}
   .main{display:flex;flex-direction:column;gap:18px;min-width:0}.main .panel{margin-top:0}
-  .side{position:sticky;top:14px;margin-top:0}.side ol{max-height:calc(100vh - 90px)}
-  .side li{display:flex;flex-direction:column;gap:3px}.side li .tag{margin-left:0;width:max-content}
+  #log{max-height:none}
   .board{padding:22px 22px 24px;border-radius:18px}
   .sources{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
   .pill{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px;background:#fafaf8;text-decoration:none;color:inherit}
@@ -200,29 +227,47 @@ details.prow.ute{border:2px solid #22b066;border-radius:12px;padding:6px 10px}
       <div class="chips" id="chips"></div>
       <button class="link" id="logout" type="button">Logga ut</button>
     </div>
-    <nav class="tabs" id="tabs">
-      <button type="button" data-tab="ko" aria-selected="true"><b>▶</b><span>Kö<span class="badge" id="badge" hidden></span></span></button>
-      <button type="button" data-tab="postning" aria-selected="false"><b>↑</b><span>Postning<span class="badge" id="badge2" hidden></span></span></button>
-      <button type="button" data-tab="agenter" aria-selected="false"><b>●</b>Agenter</button>
-      <button type="button" data-tab="logg" aria-selected="false"><b>≡</b>Logg</button>
-      <button type="button" data-tab="info" aria-selected="false"><b>i</b>Överblick</button>
-    </nav>
+    <div class="banner" id="banner" hidden></div>
     <div class="layout">
-      <section class="panel side" data-sec="logg"><h2>Vad som hänt <small>senaste överst</small></h2><ol id="log"></ol></section>
+      <nav class="tabs" id="tabs">
+        <button type="button" data-tab="oversikt" aria-selected="true"><b>◉</b><span>Översikt<span class="badge" id="badge0" hidden></span></span></button>
+        <button type="button" data-tab="ko" aria-selected="false"><b>▶</b><span>Kö<span class="badge" id="badge" hidden></span></span></button>
+        <button type="button" data-tab="postning" aria-selected="false"><b>↑</b><span>Postning<span class="badge" id="badge2" hidden></span></span></button>
+        <button type="button" data-tab="kanaler" aria-selected="false"><b>▦</b><span>Kanaler<span class="badge" id="badge3" hidden></span></span></button>
+        <button type="button" data-tab="kampanjer" aria-selected="false"><b>$</b><span>Kampanjer</span></button>
+        <button type="button" data-tab="agenter" aria-selected="false"><b>●</b><span>Agenter</span></button>
+        <button type="button" data-tab="logg" aria-selected="false"><b>≡</b><span>Logg<span class="badge" id="badgeLog" hidden></span></span></button>
+        <button type="button" data-tab="system" aria-selected="false"><b>i</b><span>System</span></button>
+      </nav>
       <div class="main">
+        <section class="panel on" data-sec="oversikt">
+          <h2>Översikt <small>allt viktigt på ett ställe</small></h2>
+          <div class="lamps" id="lamps"></div>
+          <h3 class="h3">Behöver dig</h3><div class="needs" id="needs"></div>
+          <h3 class="h3">Senaste felen <small><button class="link" type="button" id="toLog">Hela loggen →</button></small></h3><ol class="errs" id="errs"></ol>
+        </section>
         <section class="panel board" data-sec="agenter">
           <div class="sources" id="sources"></div><div class="stem"></div>
           <div class="orch" id="orchBox"><b>Orkestrator</b><span id="orch">Delar ut dagens jobb</span></div>
           <div class="stem"></div>
           <div class="agents" id="agents"></div>
         </section>
-        <section class="panel on" data-sec="ko"><h2>Väntar på dig <small id="qcount"></small></h2><div class="queue" id="queue"></div></section>
+        <section class="panel" data-sec="ko"><h2>Väntar på dig <small id="qcount"></small></h2><div class="queue" id="queue"></div></section>
         <section class="panel" data-sec="postning"><h2>Efter godkänt <small id="pwin"></small></h2><div class="posts" id="posts"></div></section>
-        <section class="panel" data-sec="info"><h2>Kampanjförslag <small>Kampanjväljaren letar själv, bäst först</small></h2>
+        <section class="panel" data-sec="kanaler"><h2>Kanaler <small>en rad per nisch, alla plattformar</small></h2>
+          <div class="ov" id="chan"></div>
+          <div class="note">✓ kopplad · ✗ inte kopplad · siffran är poster i dag av max · 👁 visningar totalt. Rött = fel senaste dygnet, tryck för att se det.</div>
+          <div id="chanErr"></div></section>
+        <section class="panel" data-sec="kampanjer"><h2>Kampanjförslag <small>Kampanjväljaren letar själv, bäst först</small></h2>
           <div class="note">Öppna kampanjen och gå med själv, eftersom du godkänner villkoren. Tryck sedan "Jag har gått med". Klistra gärna in länken till briefen, så läser Spanaren reglerna och hämtar klippen.</div>
           <div class="wish" id="wish"></div>
           <div class="posts" id="offers"></div></section>
-        <section class="panel" data-sec="info"><h2>Överblick <small>AI-kvoter, konton, kampanjer och dator</small></h2><div class="cols" id="info"></div></section>
+        <section class="panel" data-sec="logg"><h2>Logg <small id="logCount"></small></h2>
+          <div class="filters"><select id="fAgent"><option value="">Alla agenter</option></select>
+            <label class="tgl"><input type="checkbox" id="fErr"> Bara fel</label>
+            <input id="fText" type="search" placeholder="Sök, t.ex. instagram eller klipp 5"></div>
+          <ol id="log"></ol></section>
+        <section class="panel" data-sec="system"><h2>System <small>AI-kvoter, konton, kampanjer och dator</small></h2><div class="cols" id="info"></div></section>
       </div>
     </div>
     <dialog id="dlg"></dialog>
@@ -298,18 +343,22 @@ $("login").addEventListener("submit", async e => {
   if (error) { $("loginErr").textContent = "Fel e-post eller lösenord."; return; }
   $("pw").value = ""; start();
 });
-for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => {
-  for (const x of document.querySelectorAll("#tabs button")) x.setAttribute("aria-selected", x === b);
-  for (const sec of document.querySelectorAll("section.panel")) sec.classList.toggle("on", sec.dataset.sec === b.dataset.tab);
+function go(tab) {
+  for (const x of document.querySelectorAll("#tabs button")) x.setAttribute("aria-selected", x.dataset.tab === tab);
+  for (const sec of document.querySelectorAll("section.panel")) sec.classList.toggle("on", sec.dataset.sec === tab);
+  if (tab === "logg") seeErrors();
   scrollTo(0, 0);
-});
+}
+for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => go(b.dataset.tab));
+$("toLog").addEventListener("click", () => { $("fErr").checked = true; go("logg"); renderLog(EV); });
+for (const id of ["fAgent", "fErr", "fText"]) $(id).addEventListener("input", () => renderLog(EV));
 $("logout").addEventListener("click", async () => { await sb.auth.signOut(); lastQueue = ""; start(); });
 
 async function load() {
   const [st, q, ev] = await Promise.all([
     sb.from("clip_status").select("data,updated_at").eq("id", 1).maybeSingle(),
     sb.from("clip_queue").select("*").eq("status", "väntar på dig").order("score", {ascending: false}),
-    sb.from("clip_events").select("*").order("at", {ascending: false}).limit(100),
+    sb.from("clip_events").select("*").order("at", {ascending: false}).limit(400),
   ]);
   if (q.error) { $("upd").textContent = "Kunde inte läsa kön: " + q.error.message; return; }
   const s = st.data?.data || {}; S = s;
@@ -322,8 +371,11 @@ async function load() {
   renderOffers(s.forslag || []);
   renderWish(s.kampanjval || {});
   renderAgents(s.agenter || []);
-  renderLog(ev.data || []);
+  EV = ev.data || [];
+  renderLog(EV);
   renderInfo(s);
+  renderChannels(s.konton || []);
+  renderOverview(s, age, (q.data || []).length);
 }
 
 let rowsNow = [];
@@ -771,13 +823,122 @@ function renderAgents(list) {
   }
 }
 
+let EV = [];
+const SEEN_KEY = "klippbyran-fel-sedda";
+const seenAt = () => Number(localStorage.getItem(SEEN_KEY) || 0);
+function seeErrors() { const t = EV.filter(e => e.kind === "fel").map(e => Date.parse(e.at))[0]; if (t) localStorage.setItem(SEEN_KEY, String(t)); paintErrors(); }
+const stamp = at => { const d = new Date(at); const today = new Date().toDateString() === d.toDateString();
+  return d.toLocaleString("sv-SE", today ? {hour: "2-digit", minute: "2-digit"} : {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}); };
+function logItem(e) {
+  const li = el("li", e.kind === "fel" ? "isfel" : ""); const tm = el("time", "", stamp(e.at));
+  const tag = el("span", "tag", e.agent); tag.style.background = COLORS[e.agent] || "#888";
+  li.append(tm, tag, el("div", e.kind === "fel" ? "fel" : "", (e.kind === "fel" ? "⚠ " : "") + e.text)); return li;
+}
 function renderLog(rows) {
-  const ol = $("log"); ol.replaceChildren();
-  for (const e of rows) {
-    const li = el("li"); const tm = el("time", "", new Date(e.at).toLocaleTimeString("sv-SE", {hour: "2-digit", minute: "2-digit"}));
-    const tag = el("span", "tag", e.agent); tag.style.background = COLORS[e.agent] || "#888";
-    li.append(tm, tag, el("div", e.kind === "fel" ? "fel" : "", e.text)); ol.append(li);
+  const sel = $("fAgent"); const agents = [...new Set(rows.map(e => e.agent))].sort();
+  if (sel.options.length - 1 !== agents.length) { const v = sel.value; sel.replaceChildren(new Option("Alla agenter", ""), ...agents.map(a => new Option(a, a))); sel.value = v; }
+  const a = sel.value, onlyErr = $("fErr").checked, q = $("fText").value.trim().toLowerCase();
+  const shown = rows.filter(e => (!a || e.agent === a) && (!onlyErr || e.kind === "fel") && (!q || (e.text + " " + e.agent).toLowerCase().includes(q)));
+  $("log").replaceChildren(...shown.slice(0, 250).map(logItem));
+  if (!shown.length) $("log").append(el("li", "empty", "Inget som matchar."));
+  $("logCount").textContent = `${shown.length} av ${rows.length} händelser`;
+  paintErrors();
+}
+function paintErrors() {
+  const n = EV.filter(e => e.kind === "fel" && Date.parse(e.at) > seenAt()).length;
+  $("badgeLog").hidden = !n; $("badgeLog").textContent = n;
+}
+
+// Översikten: lampor för varje del, det som väntar på dig och de senaste felen
+function renderOverview(s, age, waiting) {
+  const k = s.konton || []; const now = Date.now() / 1000; const day = 86400;
+  const errs = EV.filter(e => e.kind === "fel");
+  const recent = errs.filter(e => Date.now() - Date.parse(e.at) < day * 1000);
+  const lamp = (title, state, line, tab) => { const d = el("div", "lamp"); const b = el("b");
+    b.append(el("span", "light " + state), document.createTextNode(title)); d.append(b, el("div", "s", line));
+    if (tab) d.addEventListener("click", () => go(tab)); return d; };
+  const L = [];
+  L.push(age === null ? lamp("Datorn", "bad", "Har inte synkat än", "system")
+    : age < 120 ? lamp("Datorn", "ok", `Igång · synk ${dur(age)} sedan`, "agenter")
+    : lamp("Datorn", age < 600 ? "warn" : "bad", `Tyst i ${dur(age)}. Motorn kan ha stannat.`, "system"));
+  for (const [p, name] of [["youtube", "YouTube"], ["instagram", "Instagram"], ["tiktok", "TikTok"]]) {
+    const acc = k.filter(a => a.plattform === p);
+    if (!acc.length) { L.push(lamp(name, "", "Inget konto än", "kanaler")); continue; }
+    const conn = acc.filter(a => a.kopplad).length, bad = acc.filter(a => a.fel);
+    L.push(lamp(name, bad.length ? "bad" : conn ? "ok" : "warn",
+      bad.length ? `Fel: ${bad[0].fel.text.slice(0, 70)}` : `${conn} av ${acc.length} kopplade · ${acc.reduce((n, a) => n + a.idag, 0)} poster i dag`, "kanaler"));
   }
+  const pool = (s.kvoter || []).filter(q => q.aktiv);
+  L.push(lamp("AI-poolen", pool.some(q => q.ok !== false) ? "ok" : pool.length ? "bad" : "warn",
+    pool.length ? pool.map(q => q.namn + (q.ok === false ? " ✗" : "")).join(" · ") : "Ingen AI aktiv", "system"));
+  L.push(lamp("Fel senaste dygnet", recent.length ? (recent.length > 5 ? "bad" : "warn") : "ok", recent.length ? `${recent.length} fel, tryck för loggen` : "Inga fel", "logg"));
+  $("lamps").replaceChildren(...L);
+
+  const N = [];
+  const need = (n, text, tab, cls) => { const d = el("div", "need " + (cls || "")); d.append(el("b", "", String(n)), el("span", "", text));
+    if (tab) d.addEventListener("click", () => go(tab)); N.push(d); };
+  if (waiting) need(waiting, `klipp väntar på att du godkänner`, "ko");
+  const hand = k.reduce((n, a) => n + (a.vantar || 0), 0);
+  if (hand) need(hand, "poster väntar på att läggas upp (Publicera åt mig eller för hand)", "postning");
+  const off = k.filter(a => a.kopplad === false);
+  if (off.length) need(off.length, `konton är inte kopplade: ${off.map(a => "@" + a.handle).join(", ")}`, "kanaler", "bad");
+  for (const a of k.filter(a => a.nyckel_till && a.nyckel_till - now < 14 * day))
+    need(Math.max(0, Math.round((a.nyckel_till - now) / day)), `dagar kvar på ${PLAIN[a.plattform]}-nyckeln för @${a.handle}. Hämta en ny i Meta-appen.`, "kanaler", a.nyckel_till < now ? "bad" : "");
+  if (!(s.kampanjer || []).length) need(0, "aktiva kampanjer. Gå med i en, så börjar agenterna klippa.", "kampanjer", "bad");
+  if (recent.length) need(recent.length, "fel senaste dygnet", "logg", "bad");
+  if (!N.length) need("✓", "Inget väntar på dig just nu.", null, "ok");
+  $("needs").replaceChildren(...N);
+  $("errs").replaceChildren(...(errs.length ? errs.slice(0, 6).map(logItem) : [el("li", "empty", "Inga fel. Allt rullar.")]));
+  $("badge0").hidden = !(waiting + off.length); $("badge0").textContent = waiting + off.length;
+
+  // Bannern: motorn tyst länge eller nya fel du inte sett
+  const unseen = errs.filter(e => Date.parse(e.at) > seenAt() && Date.now() - Date.parse(e.at) < 3600 * 1000);
+  const ban = $("banner"); ban.replaceChildren(); ban.hidden = true;
+  if (age !== null && age > 300) {
+    ban.append(el("b", "", `⚠ Datorn har inte synkat på ${dur(age)}. Motorn (python -m agency panel) kan ha stannat, eller datorn sover.`)); ban.hidden = false;
+  } else if (unseen.length) {
+    ban.append(el("b", "", `⚠ ${unseen.length} nya fel: ${unseen[0].text.slice(0, 120)}`));
+    const v = el("button", "", "Visa"); v.addEventListener("click", () => { $("fErr").checked = true; go("logg"); renderLog(EV); });
+    const ok = el("button", "", "Okej"); ok.addEventListener("click", () => { seeErrors(); ban.hidden = true; });
+    ban.append(v, ok); ban.hidden = false;
+  }
+}
+
+// Kanaler: en rad per nisch, en kolumn per plattform
+function renderChannels(k) {
+  const plats = ["youtube", "instagram", "tiktok", "x"].filter(p => p !== "x" || k.some(a => a.plattform === "x"));
+  const niches = [...new Set(k.map(a => a.nisch))];
+  const t = el("table", "chn"); const hr = el("tr"); hr.append(el("th", "", "Nisch"));
+  for (const p of plats) hr.append(el("th", "", PLAIN[p])); hr.append(el("th", "", "Visningar")); t.append(hr);
+  const errBox = $("chanErr"); errBox.replaceChildren();
+  let bad = 0;
+  for (const n of niches) {
+    const tr = el("tr"); tr.append(el("td", "nm", n)); let views = 0;
+    for (const p of plats) {
+      const accs = k.filter(a => a.nisch === n && a.plattform === p);
+      const td = el("td", "c" + (accs.length ? "" : " no"));
+      if (!accs.length) td.textContent = "–";
+      for (const a of accs) {
+        views += a.visningar || 0;
+        const h = el("div", "h"); h.append(el("span", a.kopplad === false ? "x" : "v", a.kopplad === false ? "✗ " : a.kopplad ? "✓ " : ""), document.createTextNode("@" + a.handle));
+        const m = el("div", "m", `${a.idag}/${a.max} i dag · ${a.poster} poster · 👁 ${Number(a.visningar || 0).toLocaleString("sv-SE")}`);
+        td.append(h, m);
+        if (!a.aktiv) td.append(el("div", "m", "Pausat"));
+        if (a.nyckel_till) td.append(el("div", "m", `Nyckel t.o.m. ${new Date(a.nyckel_till * 1000).toLocaleDateString("sv-SE")}`));
+        if (a.fel) { td.classList.add("bad"); bad++; td.title = a.fel.text;
+          td.addEventListener("click", () => { $("fText").value = a.plattform; $("fErr").checked = true; go("logg"); renderLog(EV); });
+          td.append(el("div", "m fel", "⚠ " + a.fel.text.slice(0, 60))); }
+      }
+      tr.append(td);
+    }
+    tr.append(el("td", "vs", Number(views).toLocaleString("sv-SE"))); t.append(tr);
+  }
+  if (!niches.length) { $("chan").replaceChildren(el("div", "empty", "Inga konton än.")); return; }
+  const sum = el("tr", "sum"); sum.append(el("td", "", `${niches.length} nischer · ${k.length} konton`));
+  for (const p of plats) { const a = k.filter(x => x.plattform === p); sum.append(el("td", "", `${a.filter(x => x.kopplad !== false).length} av ${a.length} kopplade`)); }
+  sum.append(el("td", "", Number(k.reduce((n, a) => n + (a.visningar || 0), 0)).toLocaleString("sv-SE"))); t.append(sum);
+  $("chan").replaceChildren(t);
+  $("badge3").hidden = !bad; $("badge3").textContent = bad;
 }
 
 function renderInfo(s) {
