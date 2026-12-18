@@ -251,9 +251,12 @@ const ONE_TEXT = p => p === "x" || p === "instagram";   // ingen rubrik: rubrike
 
 // Samma regler som compose() i scheduler.py: #ad och källan kan inte försvinna.
 function compose(cap, credit, ad) {
-  let tags = String(cap.hashtags || "").trim();
-  if (ad && !(tags + " " + String(cap.text || "")).toLowerCase().split(/\s+/).includes("#ad")) tags = ("#ad " + tags).trim();
-  let text = [String(cap.text || "").trim(), tags].filter(Boolean).join(" ");
+  // #ad står först, så att den syns utan "visa mer"
+  const raw = String(cap.hashtags || "") + " " + String(cap.text || "");
+  if (raw.toLowerCase().split(/\s+/).includes("#ad")) ad = true;
+  const tags = String(cap.hashtags || "").split(/\s+/).filter(t => t && t.toLowerCase() !== "#ad").join(" ");
+  const body = String(cap.text || "").replace(/(^|\s)#ad(?!\w)/gi, "$1").replace(/[ \t]{2,}/g, " ").trim();
+  let text = [ad ? "#ad" : "", body, tags].filter(Boolean).join(" ");
   if (credit && !text.toLowerCase().includes(credit.toLowerCase())) text = (text + "\n" + credit).trim();
   return text;
 }
