@@ -65,7 +65,12 @@ time{color:var(--muted);font-variant-numeric:tabular-nums}.fel{color:var(--red)}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .item{border:1px solid #eeece6;border-radius:10px;padding:9px 11px;background:#fcfcfa;font-size:12.5px}.item b{font-size:13px}
 .login{max-width:360px;margin:12vh auto;background:#fff;border-radius:16px;padding:22px;border:1px solid var(--line);display:grid;gap:10px}
-.err{color:var(--red);font-size:13px}.empty{color:var(--muted);text-align:center;padding:20px 0}
+.err{color:var(--red);font-size:13px}
+.tt{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px;margin-top:8px;display:grid;gap:8px}
+.tt video{width:100%;max-height:340px;border-radius:8px;background:#000}.tt textarea,.wish textarea{width:100%;min-height:70px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px}
+.tt select{font:inherit;padding:6px;border-radius:8px}.tt label{display:flex;gap:8px;align-items:center;font-size:13px}.tt label.off{color:#aaa}
+.tt .sub2{padding-left:24px;display:grid;gap:6px}.tt button[disabled]{opacity:.5;cursor:not-allowed}
+.wish{display:grid;gap:8px;margin-bottom:12px}.wish .got{font-size:13px;background:#f5f8ff;border:1px solid #d6e2fb;border-radius:8px;padding:8px}.empty{color:var(--muted);text-align:center;padding:20px 0}
 .link{background:none;border:0;color:var(--blue);padding:0;min-height:0;font-weight:600;flex:none;cursor:pointer}
 .stale{color:var(--amber)}
 .pv{border:1px solid #e6e3da;border-radius:12px;background:#fbfaf7;padding:10px 12px;margin-top:8px}
@@ -174,6 +179,7 @@ time{color:var(--muted);font-variant-numeric:tabular-nums}.fel{color:var(--red)}
         <section class="panel" data-sec="postning"><h2>Efter godkänt <small id="pwin"></small></h2><div class="posts" id="posts"></div></section>
         <section class="panel" data-sec="info"><h2>Kampanjförslag <small>Kampanjväljaren letar själv, bäst först</small></h2>
           <div class="note">Öppna kampanjen och gå med själv, eftersom du godkänner villkoren. Tryck sedan "Jag har gått med". Klistra gärna in länken till briefen, så läser Spanaren reglerna och hämtar klippen.</div>
+          <div class="wish" id="wish"></div>
           <div class="posts" id="offers"></div></section>
         <section class="panel" data-sec="info"><h2>Överblick <small>AI-kvoter, konton, kampanjer och dator</small></h2><div class="cols" id="info"></div></section>
       </div>
@@ -268,6 +274,7 @@ async function load() {
   renderTop(s);
   renderPosts(s.efter || []);
   renderOffers(s.forslag || []);
+  renderWish(s.kampanjval || {});
   renderAgents(s.agenter || []);
   renderLog(ev.data || []);
   renderInfo(s);
@@ -371,9 +378,9 @@ async function decide(r, status, fields, btns) {
 }
 function alertBox(near, text) { const e = el("div", "err", text); near.parentElement.after(e); }
 
-async function act(action, ids, btn, url) {
+async function act(action, ids, btn, url, data) {
   btn.disabled = true;
-  const row = {action, clip_id: ids.clip ?? null, post_id: ids.post ?? null, url: url || null};
+  const row = {action, clip_id: ids.clip ?? null, post_id: ids.post ?? null, url: url || null, data: data || null};
   const {error} = await sb.from("clip_actions").insert(row);
   const note = el("div", error ? "err" : "note", error ? "Gick inte: " + error.message : "Skickat till datorn, syns här inom en halv minut.");
   btn.closest(".small, .post").append(note);
@@ -426,6 +433,10 @@ function renderPosts(list) {
       if (p.sekretess) foot.push("YouTube: " + p.sekretess);
       if (p.omslag_s != null) foot.push(`Omslag från ${p.omslag_s} s`);
       if (p.status === "postad" && p.visningar) foot.push(`${Number(p.visningar).toLocaleString("sv-SE")} visningar`);
+      if (p.plattform === "tiktok" && p.status === "postad" && !p.url) foot.push("TikTok bearbetar videon. Det kan ta några minuter innan den syns på profilen.");
+      if (p.plattform === "tiktok" && p.status === "planerad" && !p.själv && !(p.tiktok_val && p.tiktok_val.samtycke)) {
+        h.querySelector(".st").textContent = "Väntar på ditt val nedan"; r.append(ttBox(k, p)); c.append(r); continue;
+      }
       r.append(pvCard(p.plattform, p.konto, p.rubrik, p.text, foot));
       const sm = el("div", "small");
       if (p.status === "posta själv") {
@@ -460,6 +471,75 @@ function renderPosts(list) {
     }
     box.append(c);
   }
+}
+
+// TikTok-rutan: allt TikToks riktlinjer kräver innan en post skickas (kontonamn, synlighet utan förval,
+// kommentarer/duett/stitch avslagna från början, reklammärkning och samtycke). Datorn kontrollerar samma regler igen.
+const TT_PRIV = {PUBLIC_TO_EVERYONE: "Alla", MUTUAL_FOLLOW_FRIENDS: "Vänner", FOLLOWER_OF_CREATOR: "Följare", SELF_ONLY: "Bara jag"};
+const TT_STATE = {};
+function ttBox(k, p) {
+  const box = el("div", "tt"); const info = (S.tiktok_konton || {})[p.konto];
+  const st = TT_STATE[k.id] || (TT_STATE[k.id] = {text: [p.rubrik, p.text].filter(Boolean).join(" ")});
+  if (!info) { box.append(el("div", "note", "Hämtar ditt TikTok-konto från datorn...")); return box; }
+  if (info.fel && !info.nickname) { box.append(el("div", "err", info.fel)); return box; }
+  const who = el("div"); who.append(document.createTextNode("Postas till TikTok-kontot "), el("b", "", info.nickname)); box.append(who);
+  if (!info.kan_posta) { box.append(el("div", "err", "TikTok tar inte emot fler poster från kontot just nu. Försök igen senare.")); return box; }
+  if (k.video_key) { const v = el("video"); v.controls = true; v.preload = "metadata"; v.playsInline = true; signed(k.video_key).then(u => { if (u) v.src = u; }); box.append(v); }
+  const ta = el("textarea"); ta.value = st.text; ta.addEventListener("input", () => { st.text = ta.value; });
+  box.append(el("div", "note", "Text och hashtags (du kan ändra allt):"), ta);
+  const sel = el("select"); const ph = el("option", "", "Vem får se videon? Välj"); ph.value = ""; ph.disabled = true; sel.append(ph);
+  for (const o of info.alternativ || []) { const op = el("option", "", TT_PRIV[o] || o); op.value = o; sel.append(op); }
+  sel.value = st.privacy || ""; box.append(sel);
+  const chk = (key, label, off) => { const l = el("label", off ? "off" : ""); const c = el("input"); c.type = "checkbox"; c.checked = !!st[key] && !off; c.disabled = !!off;
+    c.addEventListener("change", () => { st[key] = c.checked; upd(); }); l.append(c, document.createTextNode(label + (off ? " (avstängt i ditt TikTok-konto)" : ""))); return l; };
+  box.append(chk("kommentar", "Tillåt kommentarer", info.kommentar_av), chk("duett", "Tillåt duett", info.duett_av), chk("stitch", "Tillåt stitch", info.stitch_av));
+  const sub = el("div", "sub2");
+  sub.append(chk("eget_varumarke", "Ditt varumärke (märks ”Promotional content”)"), chk("betalt_samarbete", "Betalt samarbete (märks ”Paid partnership”)"));
+  box.append(chk("reklam", "Reklammärkning: videon gör reklam för dig, ett varumärke, en produkt eller en tjänst"), sub);
+  if (p.reklam_krav) box.append(el("div", "note", "Kampanjen kräver reklammärkning: slå på den och välj Betalt samarbete."));
+  const lab = el("div", "note"), consent = el("div", "note"), msg = el("div", "err"); const btn = el("button", "ok", "Posta på TikTok"); btn.type = "button";
+  const link = (t, u) => { const a = el("a", "", t); a.href = u; a.target = "_blank"; a.rel = "noopener"; return a; };
+  function upd() {
+    sub.style.display = st.reklam ? "grid" : "none";
+    const priv = [...sel.options].find(o => o.value === "SELF_ONLY");
+    if (priv) { priv.disabled = !!(st.reklam && st.betalt_samarbete); priv.title = priv.disabled ? "Betalt samarbete kan inte vara privat." : ""; }
+    if (st.reklam && st.betalt_samarbete && st.privacy === "SELF_ONLY") { st.privacy = ""; sel.value = ""; }
+    lab.textContent = st.reklam ? (st.betalt_samarbete ? "Videon märks ”Paid partnership”." : st.eget_varumarke ? "Videon märks ”Promotional content”." : "") : "";
+    const mu = link("Music Usage Confirmation", "https://www.tiktok.com/legal/page/global/music-usage-confirmation/en");
+    consent.replaceChildren(document.createTextNode("Genom att posta godkänner du TikToks "));
+    if (st.reklam && st.betalt_samarbete) consent.append(link("Branded Content Policy", "https://www.tiktok.com/legal/page/global/bc-policy/en"), document.createTextNode(" och "));
+    consent.append(mu, document.createTextNode("."));
+    let why = "";
+    if (!st.privacy) why = "Välj vem som får se videon.";
+    else if (st.reklam && !st.eget_varumarke && !st.betalt_samarbete) why = "Du behöver ange om innehållet gör reklam för dig själv, någon annan eller båda.";
+    else if (info.max_s && k.sekunder && k.sekunder > info.max_s) why = `Klippet är längre än kontot får posta (${info.max_s} s).`;
+    btn.disabled = !!why; btn.title = why; msg.textContent = why;
+  }
+  sel.addEventListener("change", () => { st.privacy = sel.value; upd(); });
+  btn.addEventListener("click", () => { if (btn.disabled) return;
+    const data = {privacy: st.privacy, text: st.text}; for (const x of ["kommentar", "duett", "stitch", "reklam", "eget_varumarke", "betalt_samarbete"]) data[x] = !!st[x];
+    act("tiktok", {clip: k.id}, btn, null, data);
+    box.append(el("div", "note", "Skickas till TikTok. Det kan ta några minuter innan videon syns på din profil. Status visas här.")); });
+  box.append(lab, consent, msg, btn); upd();
+  return box;
+}
+
+// Säg till Kampanjväljaren: fri text som blir vikter. Spärrarna (spel, vuxet, språk, inte video) går inte att ta bort.
+let lastWish = "";
+function renderWish(w) {
+  const box = $("wish"); const key = JSON.stringify(w);
+  if (key === lastWish || box.contains(document.activeElement)) return; lastWish = key; box.replaceChildren();
+  box.append(el("b", "", "Säg till Kampanjväljaren"));
+  const ta = el("textarea"); ta.placeholder = "T.ex. välj de som betalar mest per 1000 visningar, minst $1,50. Eller: bara poddar."; ta.value = w.text || "";
+  box.append(ta);
+  if (w.förstod) box.append(el("div", "got", "Den förstod: " + w.förstod));
+  const sm = el("div", "small");
+  const save = el("button", "ok", "Spara och leta nu"); save.type = "button";
+  save.addEventListener("click", () => act("kampanjval", {}, save, null, {text: ta.value.trim().slice(0, 500)}));
+  const go = el("button", "", "Leta nu"); go.type = "button"; go.addEventListener("click", () => act("leta", {}, go));
+  sm.append(save, go);
+  if (w.text) { const reset = el("button", "", "Välj som vanligt"); reset.type = "button"; reset.addEventListener("click", () => act("kampanjval", {}, reset, null, {text: ""})); sm.append(reset); }
+  box.append(sm, el("div", "note", "Gambling, vuxet innehåll, andra språk än engelska och kampanjer som inte är videoklipp väljs aldrig, vad du än skriver."));
 }
 let lastOffers = "";
 function renderOffers(list) {
