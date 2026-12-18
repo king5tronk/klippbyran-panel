@@ -328,7 +328,7 @@ function openClip(i) {
     const draw = () => { pv.replaceChildren();
       for (const [p, f] of Object.entries(fields)) {
         const cap = {title: f.title.value, text: f.text.value, hashtags: f.hashtags.value};
-        const foot = [p === "x" ? "X lägger du upp själv: texten och filen hamnar under Postning"
+        const foot = [(S.manuell || ["x"]).includes(p) ? "Du lägger upp själv: klippet och texten hamnar under Postning"
                        : `Postas automatiskt mellan ${S.postfonster || "alla timmar"} efter att du godkänt`];
         if (p === "youtube") foot.push(S.youtube_sekretess === "unlisted" ? "Läggs upp som olistad" : "Läggs upp som offentlig");
         if (p === "tiktok" && t.omslag_ms != null) foot.push(`Omslagsbild från ${(t.omslag_ms / 1000).toFixed(1)} s in i klippet`);
@@ -399,8 +399,8 @@ function renderPosts(list) {
     c.append(el("b", "", k.title || "Klipp " + k.id), el("div", "camp", k.kampanj ? "Kampanj: " + k.kampanj : "Ingen kampanj (testklipp)"));
     for (const p of k.plattformar) {
       const r = el("div", "prow"); const h = el("div", "head");
-      const [txt, cls] = p.status === "planerad" ? [`Postas ${when(p.när)}`, "plan"] : p.status === "postad" ? [p.inskickad ? "Postad · inskickad" : "Postad", "done"]
-        : p.status === "posta själv" ? ["Lägg upp själv", "todo"] : p.status === "inget konto" ? ["Inget konto", "no"] : [p.status, ""];
+      const [txt, cls] = p.status === "planerad" ? [p.själv ? "Klar att lägga upp om en minut" : `Postas ${when(p.när)}`, "plan"] : p.status === "postad" ? [p.inskickad ? "Postad · inskickad" : "Postad", "done"]
+        : p.status === "posta själv" ? [`Lägg upp själv${S.postfonster ? ", helst " + S.postfonster : ""}`, "todo"] : p.status === "inget konto" ? ["Inget konto", "no"] : [p.status, ""];
       h.append(el("b", "", PLAIN[p.plattform] || p.plattform), el("span", "st " + cls, txt)); r.append(h);
       const foot = [];
       if (p.sekretess) foot.push("YouTube: " + p.sekretess);
@@ -409,8 +409,13 @@ function renderPosts(list) {
       r.append(pvCard(p.plattform, p.konto, p.rubrik, p.text, foot));
       const sm = el("div", "small");
       if (p.status === "posta själv") {
-        const cp = el("button", "", "Kopiera texten"); cp.type = "button"; cp.addEventListener("click", () => copy((p.rubrik ? p.rubrik + "\n" : "") + p.text, cp));
-        const u = el("input"); u.type = "url"; u.placeholder = "Klistra in länken till din X-post"; u.style.marginTop = "8px";
+        if (k.video_key) { const dl = el("button", "", "Ladda ner klippet"); dl.type = "button";
+          dl.addEventListener("click", async () => { const {data} = await sb.storage.from("clip-klipp").createSignedUrl(k.video_key, 3600, {download: `klipp-${k.id}.mp4`});
+            if (data?.signedUrl) location.href = data.signedUrl; }); sm.append(dl); }
+        if (p.plattform !== "x" && p.rubrik) { const ct = el("button", "", "Kopiera rubriken"); ct.type = "button"; ct.addEventListener("click", () => copy(p.rubrik, ct)); sm.append(ct); }
+        const cp = el("button", "", p.plattform === "x" ? "Kopiera texten" : "Kopiera beskrivningen"); cp.type = "button";
+        cp.addEventListener("click", () => copy(p.plattform === "x" && p.rubrik ? p.rubrik + "\n" + p.text : p.text, cp));
+        const u = el("input"); u.type = "url"; u.placeholder = `Klistra in länken till din ${PLAIN[p.plattform] || ""}-post`; u.style.marginTop = "8px";
         const up = el("button", "ok", "Upplagd"); up.type = "button";
         up.addEventListener("click", () => { if (u.value && !u.value.startsWith("https://")) { u.focus(); return; } act("upplagd", {post: p.post_id}, up, u.value.trim()); });
         sm.append(cp, up); r.append(u);
