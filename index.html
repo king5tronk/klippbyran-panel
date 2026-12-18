@@ -203,7 +203,7 @@ const PLAIN = {tiktok: "TikTok", youtube: "YouTube", x: "X"};
 // Samma regler som compose() i scheduler.py: #ad och källan kan inte försvinna.
 function compose(cap, credit, ad) {
   let tags = String(cap.hashtags || "").trim();
-  if (ad && !tags.toLowerCase().split(/\s+/).includes("#ad")) tags = ("#ad " + tags).trim();
+  if (ad && !(tags + " " + String(cap.text || "")).toLowerCase().split(/\s+/).includes("#ad")) tags = ("#ad " + tags).trim();
   let text = [String(cap.text || "").trim(), tags].filter(Boolean).join(" ");
   if (credit && !text.toLowerCase().includes(credit.toLowerCase())) text = (text + "\n" + credit).trim();
   return text;
@@ -384,6 +384,26 @@ async function copy(text, btn) {
   catch { prompt("Kopiera:", text); }
 }
 
+const UPLOAD = {youtube: "https://www.youtube.com/upload", tiktok: "https://www.tiktok.com/upload"};
+const FILES = {};
+async function download(k, btn) {
+  // I mobilen: första trycket hämtar, andra öppnar delningen (Spara video, TikTok, YouTube).
+  if (FILES[k.id]) { try { await navigator.share({files: [FILES[k.id]]}); } catch (e) { /* du stängde delningen */ } return; }
+  const was = btn.textContent; btn.disabled = true; btn.textContent = "Hämtar...";
+  try {
+    const {data, error} = await sb.storage.from("clip-klipp").download(k.video_key);
+    if (error || !data) throw error || new Error("tomt");
+    const file = new File([data], `klipp-${k.id}.mp4`, {type: "video/mp4"});
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({files: [file]})) {
+      FILES[k.id] = file; btn.textContent = "Tryck igen: spara eller dela"; btn.disabled = false; return;
+    }
+    // Datorn: sparar filen med ett riktigt namn. En vanlig länk till lagringen spelar ofta bara upp videon.
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    btn.textContent = "Nedladdat ✓ (i Hämtade filer)";
+  } catch (e) { btn.textContent = was; alertBox(btn, "Kunde inte hämta klippet. Logga ut och in igen och försök på nytt."); }
+  btn.disabled = false;
+}
 function renderPosts(list) {
   const todo = list.reduce((n, k) => n + k.plattformar.filter(p => p.status === "posta själv" || (p.status === "postad" && !p.inskickad && p.url)).length, 0);
   $("badge2").hidden = !todo; $("badge2").textContent = todo;
@@ -409,9 +429,9 @@ function renderPosts(list) {
       r.append(pvCard(p.plattform, p.konto, p.rubrik, p.text, foot));
       const sm = el("div", "small");
       if (p.status === "posta själv") {
-        if (k.video_key) { const dl = el("button", "", "Ladda ner klippet"); dl.type = "button";
-          dl.addEventListener("click", async () => { const {data} = await sb.storage.from("clip-klipp").createSignedUrl(k.video_key, 3600, {download: `klipp-${k.id}.mp4`});
-            if (data?.signedUrl) location.href = data.signedUrl; }); sm.append(dl); }
+        if (k.video_key) { const dl = el("button", "ok", "1. Ladda ner klippet"); dl.type = "button";
+          dl.addEventListener("click", () => download(k, dl)); sm.append(dl); }
+        if (UPLOAD[p.plattform]) { const op = el("a", "", `2. Öppna ${PLAIN[p.plattform]}-uppladdning`); op.href = UPLOAD[p.plattform]; op.target = "_blank"; op.rel = "noopener"; sm.append(op); }
         if (p.plattform !== "x" && p.rubrik) { const ct = el("button", "", "Kopiera rubriken"); ct.type = "button"; ct.addEventListener("click", () => copy(p.rubrik, ct)); sm.append(ct); }
         const cp = el("button", "", p.plattform === "x" ? "Kopiera texten" : "Kopiera beskrivningen"); cp.type = "button";
         cp.addEventListener("click", () => copy(p.plattform === "x" && p.rubrik ? p.rubrik + "\n" + p.text : p.text, cp));
