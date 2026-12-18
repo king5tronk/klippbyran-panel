@@ -208,6 +208,7 @@ details.prow.ute{border:2px solid #22b066;border-radius:12px;padding:6px 10px}
   .big .meta{max-height:92vh;overflow:auto;padding:18px 20px}
   .close{left:10px;right:auto}
 }
+.manuellt{margin-top:8px;font-size:14px}.manuellt summary{cursor:pointer;color:#667}
 .sidfot{max-width:720px;margin:24px auto 96px;padding:0 16px;text-align:center;font-size:13px;color:#667;line-height:1.7}
 .sidfot a{color:inherit}
 .sidfot .yt{display:inline-block;background:#e62117;color:#fff;border-radius:5px;padding:0 6px;margin-right:4px;font-size:11px}
@@ -495,6 +496,9 @@ async function copy(text, btn) {
   catch { prompt("Kopiera:", text); }
 }
 
+// Plattformar där byrån publicerar åt dig när du trycker: Instagram via API:et, YouTube i din Chrome tills
+// API-granskningen är godkänd. TikTok läggs till när TikTok har granskat appen. Övriga laddar du upp för hand.
+const AUTO = ["instagram", "youtube"];
 const UPLOAD = {youtube: "https://www.youtube.com/upload", tiktok: "https://www.tiktok.com/upload", instagram: "https://www.instagram.com/"};
 const FILES = {};
 // Översikten: en rad per video och en kolumn per plattform, så att du ser var varje video ligger ute
@@ -610,6 +614,15 @@ function renderPosts(list) {
       const sum = el("summary"); sum.append(...top); c.append(sum);
     } else { c = el("div", "post"); c.append(...top); }
     c.id = "k" + k.id;
+    const alla = k.plattformar.filter(p => p.status === "posta själv" && AUTO.includes(p.plattform));
+    if (alla.length >= 2) {
+      const sm = el("div", "small");
+      const pa = el("button", "ok", "Publicera på alla"); pa.type = "button";
+      const namn = alla.map(p => PLAIN[p.plattform]).join(" och ");
+      const hand = k.plattformar.filter(p => p.status === "posta själv" && !AUTO.includes(p.plattform) && UPLOAD[p.plattform]).map(p => PLAIN[p.plattform]);
+      pa.addEventListener("click", () => { if (confirmBox(pa, `Claude publicerar klippet på ${namn}, en i taget: Instagram via API:et, YouTube i din Chrome.${k.kampanj ? " Varje post skickas in till kampanjen direkt efteråt, inom 30 minuter." : ""}${hand.length ? ` ${hand.join(" och ")} lägger du upp själv tills granskningen är klar.` : ""} Titta gärna på skärmen. Tryck igen för att starta.`)) act("publicera på alla", {clip: k.id}, pa); });
+      sm.append(pa); c.append(sm);
+    }
     for (const p of k.plattformar) {
       if (p.status === "inget konto") continue;
       const live = p.status === "postad";
@@ -633,7 +646,7 @@ function renderPosts(list) {
       r.append(pvCard(p.plattform, p.konto, p.rubrik, p.text, foot));
       const sm = el("div", "small");
       if (p.status === "posta själv") {
-        if (["youtube", "tiktok", "instagram"].includes(p.plattform)) {
+        if (AUTO.includes(p.plattform)) {
           const isNow = dags[p.plattform] === p.post_id;
           if (isNow) r.append(el("div", "dags", `Dags nu: publicera på ${PLAIN[p.plattform]}`));
           const me = el("button", "ok" + (isNow ? " dagsbtn" : ""), "Publicera åt mig"); me.type = "button";
@@ -646,16 +659,21 @@ function renderPosts(list) {
             sm.append(sc);
           }
         }
-        if (k.video_key) { const dl = el("button", "", "Eller ladda ner klippet"); dl.type = "button";
-          dl.addEventListener("click", () => download(k, dl)); sm.append(dl); }
-        if (UPLOAD[p.plattform]) { const op = el("a", "", `Öppna ${PLAIN[p.plattform]}-uppladdning`); op.href = UPLOAD[p.plattform]; op.target = "_blank"; op.rel = "noopener"; sm.append(op); }
-        if (!ONE_TEXT(p.plattform) && p.rubrik) { const ct = el("button", "", "Kopiera rubriken"); ct.type = "button"; ct.addEventListener("click", () => copy(p.rubrik, ct)); sm.append(ct); }
+        // För hand: ladda ner, kopiera texter, klistra in länken. Synligt där byrån inte kan publicera via API,
+        // gömt under "Manuellt" som reserv där den kan (AUTO).
+        const man = AUTO.includes(p.plattform) ? el("div", "small") : sm;
+        if (k.video_key) { const dl = el("button", "", "Ladda ner klippet"); dl.type = "button";
+          dl.addEventListener("click", () => download(k, dl)); man.append(dl); }
+        if (UPLOAD[p.plattform]) { const op = el("a", "", `Öppna ${PLAIN[p.plattform]}-uppladdning`); op.href = UPLOAD[p.plattform]; op.target = "_blank"; op.rel = "noopener"; man.append(op); }
+        if (!ONE_TEXT(p.plattform) && p.rubrik) { const ct = el("button", "", "Kopiera rubriken"); ct.type = "button"; ct.addEventListener("click", () => copy(p.rubrik, ct)); man.append(ct); }
         const cp = el("button", "", ONE_TEXT(p.plattform) ? "Kopiera texten" : "Kopiera beskrivningen"); cp.type = "button";
         cp.addEventListener("click", () => copy(ONE_TEXT(p.plattform) && p.rubrik ? p.rubrik + "\n" + p.text : p.text, cp));
         const u = el("input"); u.type = "url"; u.placeholder = `Klistra in länken till din ${PLAIN[p.plattform] || ""}-post`; u.style.marginTop = "8px";
         const up = el("button", "ok", "Upplagd"); up.type = "button";
         up.addEventListener("click", () => { if (u.value && !u.value.startsWith("https://")) { u.focus(); return; } act("upplagd", {post: p.post_id}, up, u.value.trim()); });
-        sm.append(cp, up); r.append(u);
+        man.append(cp, up);
+        if (man === sm) r.append(u);
+        else { const d = el("details", "manuellt"); d.append(el("summary", "", "Manuellt"), u, man); r.append(d); }
       }
       if (p.status === "postad" && p.url) {
         const a = el("a", "", "Öppna posten"); a.href = p.url; a.target = "_blank"; a.rel = "noopener"; sm.append(a);
