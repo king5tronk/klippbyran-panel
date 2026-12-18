@@ -84,6 +84,8 @@ time{color:var(--muted);font-variant-numeric:tabular-nums}.fel{color:var(--red)}
 .prow{border-top:1px solid #eeece6;margin-top:10px;padding-top:10px}
 .prow.live{border:2px solid #22b066;border-radius:12px;background:linear-gradient(180deg,#e9f9f0,#f6fdf9);padding:10px;box-shadow:0 0 0 4px #22b06622,0 0 18px #22b06655;animation:glow 2.4s ease-in-out infinite}
 .prow.live .st.done{background:#22b066;color:#fff;font-size:12.5px;padding:3px 11px}
+.dags{border:2px solid #f0a020;border-radius:12px;background:#fff8ea;padding:8px 10px;margin-top:8px;font-weight:700;color:#7a4b00}
+button.dagsbtn{box-shadow:0 0 0 4px #f0a02044,0 0 16px #f0a02088}
 .post.alllive{border:2px solid #22b066;box-shadow:0 0 22px #22b06640}
 @keyframes glow{0%,100%{box-shadow:0 0 0 4px #22b06622,0 0 14px #22b06644}50%{box-shadow:0 0 0 5px #22b06633,0 0 26px #22b06688}}
 @media (prefers-reduced-motion:reduce){.prow.live{animation:none}}
@@ -428,6 +430,12 @@ function renderPosts(list) {
   if (!list.length) { box.append(el("div", "empty", "Inget godkänt än. När du godkänner ett klipp syns det här: vad som postas, var och när.")); return; }
   const done = k => k.plattformar.length && k.plattformar.every(p => p.status === "postad");
   list = [...list.filter(k => !done(k)), ...list.filter(done)];   // det du har kvar överst, helt publicerade sist
+  // Dags nu: inom postfönstret, det äldsta klippet som väntar, och bara om plattformen vilat 2 timmar
+  const last = {};
+  for (const k of list) for (const p of k.plattformar) if (p.status === "postad" && p.när) last[p.plattform] = Math.max(last[p.plattform] || 0, p.när);
+  const nowS = Date.now() / 1000, dags = {};
+  if (S.dags_nu) for (const k of [...list].sort((a, b) => a.id - b.id)) for (const p of k.plattformar)
+    if (p.status === "posta själv" && !dags[p.plattform] && nowS - (last[p.plattform] || 0) >= 7200) dags[p.plattform] = p.post_id;
   for (const k of list) {
     const c = el("div", "post" + (k.plattformar.length && k.plattformar.every(p => p.status === "postad") ? " alllive" : ""));
     c.append(el("b", "", k.title || "Klipp " + k.id), el("div", "camp", k.kampanj ? "Kampanj: " + k.kampanj : "Ingen kampanj (testklipp)"));
@@ -448,9 +456,17 @@ function renderPosts(list) {
       const sm = el("div", "small");
       if (p.status === "posta själv") {
         if (p.plattform === "youtube" || p.plattform === "tiktok") {
-          const me = el("button", "ok", "Publicera åt mig"); me.type = "button";
+          const isNow = dags[p.plattform] === p.post_id;
+          if (isNow) r.append(el("div", "dags", `Dags nu: publicera på ${PLAIN[p.plattform]}`));
+          const me = el("button", "ok" + (isNow ? " dagsbtn" : ""), "Publicera åt mig"); me.type = "button";
           me.addEventListener("click", () => { if (confirmBox(me, `Claude öppnar ${PLAIN[p.plattform]} i din Chrome på datorn, laddar upp klippet med texten ovan och publicerar. Titta gärna på skärmen. Tryck igen för att starta.`)) act("publicera åt mig", {post: p.post_id}, me); });
           sm.append(me);
+          if (p.schema_tid) {
+            const tid = new Date(p.schema_tid * 1000).toLocaleString("sv-SE", {weekday: "short", hour: "2-digit", minute: "2-digit"});
+            const sc = el("button", "", `Schemalägg åt mig (${tid})`); sc.type = "button";
+            sc.addEventListener("click", () => { if (confirmBox(sc, `Claude laddar upp klippet i din Chrome nu och schemalägger det i ${PLAIN[p.plattform]} till ${tid}. Sedan publicerar ${PLAIN[p.plattform]} själv, även om du sover. Tryck igen för att starta.`)) act("publicera åt mig", {post: p.post_id}, sc, null, {schema: true}); });
+            sm.append(sc);
+          }
         }
         if (k.video_key) { const dl = el("button", "", "Eller ladda ner klippet"); dl.type = "button";
           dl.addEventListener("click", () => download(k, dl)); sm.append(dl); }
