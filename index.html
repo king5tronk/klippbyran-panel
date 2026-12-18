@@ -493,7 +493,7 @@ function checks(k) {
 function viewsText(p) {
   if (!p.url) return "Visningar: syns när länken finns";
   const n = Number(p.visningar || 0).toLocaleString("sv-SE");
-  const usd = p.intjänat ? ` · ca $${Number(p.intjänat).toFixed(2)}` : "";
+  const usd = p.intjänat ? ` · utbetalt $${Number(p.intjänat).toFixed(2)}` : p.uppskattat ? ` · förväntat ca $${Number(p.uppskattat).toFixed(2)}` : "";
   return p.visningar_tid ? `👁 ${n} visningar${usd} · uppdaterat ${when(p.visningar_tid)}` : `👁 ${n} visningar · hämtas inom en timme`;
 }
 
@@ -724,7 +724,7 @@ function confirmBox(btn, text) {
 }
 
 const ICONS = {kampanjväljare:"K",spanare:"S",klippare:"✂",granskare:"G",godkännande:"Du",schemaläggare:"P",analytiker:"A"};
-const SOURCES = [["TikTok","#111","T"],["YouTube","#e62117","▶"],["X","#111","X"],["Content Rewards","#7b5cff","CR"],["Whop","#ff6243","W"]];
+const SOURCES = [["TikTok","#111","T"],["YouTube","#e62117","▶"],["Instagram","#d62976","◎"],["X","#111","X"],["Content Rewards","#7b5cff","CR"],["Whop","#ff6243","W"]];
 let lastLinks = "";
 function renderTop(s) {
   const f = s.siffror || {}; const busy = (s.agenter || []).filter(a => a.arbetar).length;
@@ -735,7 +735,8 @@ function renderTop(s) {
     chip("Agenter igång", `${busy} av ${(s.agenter || []).length}`, "#2f6fec"),
     chip("Poster i veckan", s.vecka ?? 0, "#1f9d5b"),
     chip("Visningar", Number(f["visningar"] || 0).toLocaleString("sv-SE"), "#7b5cff"),
-    chip("Intjänat", "$" + Number(f["intjänat (USD)"] || 0).toFixed(2), "#13a39a"));
+    chip("Utbetalt", "$" + Number(f["intjänat (USD)"] || 0).toFixed(2), "#13a39a"),
+    chip("Förväntat", "ca $" + Number(f["uppskattat (USD)"] || 0).toFixed(2), "#9aa0a6"));
   const l = s.lankar || {}; const key = JSON.stringify(l); if (key === lastLinks) return; lastLinks = key;
   const box = $("sources"); box.replaceChildren();
   for (const [n, c, g] of SOURCES) {
