@@ -82,6 +82,11 @@ time{color:var(--muted);font-variant-numeric:tabular-nums}.fel{color:var(--red)}
 .post{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;margin-top:10px}
 .post>b{display:block}.post .camp{font-size:12px;color:var(--muted)}
 .prow{border-top:1px solid #eeece6;margin-top:10px;padding-top:10px}
+.prow.live{border:2px solid #22b066;border-radius:12px;background:linear-gradient(180deg,#e9f9f0,#f6fdf9);padding:10px;box-shadow:0 0 0 4px #22b06622,0 0 18px #22b06655;animation:glow 2.4s ease-in-out infinite}
+.prow.live .st.done{background:#22b066;color:#fff;font-size:12.5px;padding:3px 11px}
+.post.alllive{border:2px solid #22b066;box-shadow:0 0 22px #22b06640}
+@keyframes glow{0%,100%{box-shadow:0 0 0 4px #22b06622,0 0 14px #22b06644}50%{box-shadow:0 0 0 5px #22b06633,0 0 26px #22b06688}}
+@media (prefers-reduced-motion:reduce){.prow.live{animation:none}}
 .prow .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .st{font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:#eeece6;color:#3d3d44;white-space:nowrap}
 .st.plan{background:#e8efff;color:#1d3f8f}.st.done{background:#e3f5ea;color:#11683b}.st.todo{background:#fff1dc;color:#7a4b00}.st.no{background:#fbe5e5;color:#9b2424}
@@ -421,12 +426,14 @@ function renderPosts(list) {
   lastPosts = key;
   const box = $("posts"); box.replaceChildren();
   if (!list.length) { box.append(el("div", "empty", "Inget godkänt än. När du godkänner ett klipp syns det här: vad som postas, var och när.")); return; }
+  const done = k => k.plattformar.length && k.plattformar.every(p => p.status === "postad");
+  list = [...list.filter(k => !done(k)), ...list.filter(done)];   // det du har kvar överst, helt publicerade sist
   for (const k of list) {
-    const c = el("div", "post");
+    const c = el("div", "post" + (k.plattformar.length && k.plattformar.every(p => p.status === "postad") ? " alllive" : ""));
     c.append(el("b", "", k.title || "Klipp " + k.id), el("div", "camp", k.kampanj ? "Kampanj: " + k.kampanj : "Ingen kampanj (testklipp)"));
     for (const p of k.plattformar) {
-      const r = el("div", "prow"); const h = el("div", "head");
-      const [txt, cls] = p.status === "planerad" ? [p.själv ? "Klar att lägga upp om en minut" : `Postas ${when(p.när)}`, "plan"] : p.status === "postad" ? [p.inskickad ? "Postad · inskickad" : "Postad", "done"]
+      const r = el("div", "prow" + (p.status === "postad" ? " live" : "")); const h = el("div", "head");
+      const [txt, cls] = p.status === "planerad" ? [p.själv ? "Klar att lägga upp om en minut" : `Postas ${when(p.när)}`, "plan"] : p.status === "postad" ? [p.inskickad ? "✓ Publicerad · inskickad" : "✓ Publicerad", "done"]
         : p.status === "posta själv" ? [`Lägg upp själv${S.postfonster ? ", helst " + S.postfonster : ""}`, "todo"] : p.status === "inget konto" ? ["Inget konto", "no"] : [p.status, ""];
       h.append(el("b", "", PLAIN[p.plattform] || p.plattform), el("span", "st " + cls, txt)); r.append(h);
       const foot = [];
