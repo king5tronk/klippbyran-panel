@@ -497,12 +497,12 @@ function renderPosts(list) {
           const isNow = dags[p.plattform] === p.post_id;
           if (isNow) r.append(el("div", "dags", `Dags nu: publicera på ${PLAIN[p.plattform]}`));
           const me = el("button", "ok" + (isNow ? " dagsbtn" : ""), "Publicera åt mig"); me.type = "button";
-          me.addEventListener("click", () => { if (confirmBox(me, `Claude öppnar ${PLAIN[p.plattform]} i din Chrome på datorn, laddar upp klippet med texten ovan och publicerar. Titta gärna på skärmen. Tryck igen för att starta.`)) act("publicera åt mig", {post: p.post_id}, me); });
+          me.addEventListener("click", () => { if (confirmBox(me, `Claude öppnar ${PLAIN[p.plattform]} i din Chrome på datorn, laddar upp klippet med texten ovan och publicerar.${k.kampanj ? " Sedan skickar Claude in länken till kampanjen direkt, inom 30 minuter som Content Rewards kräver." : ""} Titta gärna på skärmen. Tryck igen för att starta.`)) act("publicera åt mig", {post: p.post_id}, me); });
           sm.append(me);
           if (p.schema_tid && p.plattform !== "instagram") {   // Instagram på webben kan inte schemalägga
             const tid = new Date(p.schema_tid * 1000).toLocaleString("sv-SE", {weekday: "short", hour: "2-digit", minute: "2-digit"});
             const sc = el("button", "", `Schemalägg åt mig (${tid})`); sc.type = "button";
-            sc.addEventListener("click", () => { if (confirmBox(sc, `Claude laddar upp klippet i din Chrome nu och schemalägger det i ${PLAIN[p.plattform]} till ${tid}. Sedan publicerar ${PLAIN[p.plattform]} själv, även om du sover. Tryck igen för att starta.`)) act("publicera åt mig", {post: p.post_id}, sc, null, {schema: true}); });
+            sc.addEventListener("click", () => { if (confirmBox(sc, `Claude laddar upp klippet i din Chrome nu och schemalägger det i ${PLAIN[p.plattform]} till ${tid}. Sedan publicerar ${PLAIN[p.plattform]} själv, även om du sover.${k.kampanj ? " Obs: Content Rewards tar bara emot posten 30 minuter efter att den gått ut, så du behöver vara vaken då och trycka Skicka in åt mig." : ""} Tryck igen för att starta.`)) act("publicera åt mig", {post: p.post_id}, sc, null, {schema: true}); });
             sm.append(sc);
           }
         }
@@ -521,7 +521,17 @@ function renderPosts(list) {
         const a = el("a", "", "Öppna posten"); a.href = p.url; a.target = "_blank"; a.rel = "noopener"; sm.append(a);
         const cp = el("button", "", "Kopiera länken"); cp.type = "button"; cp.addEventListener("click", () => copy(p.url, cp)); sm.append(cp);
         if (k.kampanj_url && k.kampanj_url.startsWith("https://")) { const ka = el("a", "", "Till kampanjen"); ka.href = k.kampanj_url; ka.target = "_blank"; ka.rel = "noopener"; sm.append(ka); }
-        if (!p.inskickad) { const ins = el("button", "ok", "Inskickad"); ins.type = "button"; ins.addEventListener("click", () => act("inskickad", {post: p.post_id}, ins)); sm.append(ins); }
+        if (!p.inskickad && k.kampanj && p.när) {
+          // Content Rewards tar bara emot posten de första 30 minuterna efter att den gått ut
+          const left = Math.floor((p.när + 1800 - Date.now() / 1000) / 60);
+          if (p.när > Date.now() / 1000) sm.append(el("span", "note", `Kan skickas in från ${when(p.när)}, sedan i 30 min`));
+          else if (left >= 1) {
+            const si = el("button", "ok dagsbtn", `Skicka in åt mig (${left} min kvar)`); si.type = "button";
+            si.addEventListener("click", () => { if (confirmBox(si, `Claude öppnar kampanjen i din Chrome, klistrar in länken, kryssar i att kraven är lästa och skickar in. Tryck igen för att starta.`)) act("skicka in åt mig", {post: p.post_id}, si); });
+            sm.append(si);
+          } else sm.append(el("span", "note", "För sent att skicka in: Content Rewards tar bara emot de första 30 minuterna"));
+        }
+        if (!p.inskickad) { const ins = el("button", "", "Inskickad"); ins.type = "button"; ins.addEventListener("click", () => act("inskickad", {post: p.post_id}, ins)); sm.append(ins); }
       }
       if (sm.childElementCount) r.append(sm);
       c.append(r);
