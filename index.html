@@ -89,13 +89,23 @@ time{color:var(--muted);font-variant-numeric:tabular-nums}.fel{color:var(--red)}
 .checks .ck small{font-weight:400;opacity:.9}
 .checks .ckn{font-size:12.5px;color:#777}.checks .ckn.full{color:#1a8a50}
 .prow{border-top:1px solid #eeece6;margin-top:10px;padding-top:10px}
-.prow.live{border:2px solid #22b066;border-radius:12px;background:linear-gradient(180deg,#e9f9f0,#f6fdf9);padding:10px;box-shadow:0 0 0 4px #22b06622,0 0 18px #22b06655;animation:glow 2.4s ease-in-out infinite}
-.prow.live .st.done{background:#22b066;color:#fff;font-size:12.5px;padding:3px 11px}
+.prow.ute{border:2px solid #22b066;border-radius:12px;background:linear-gradient(180deg,#e9f9f0,#f6fdf9);padding:10px;box-shadow:0 0 0 4px #22b06622,0 0 18px #22b06655;animation:glow 2.4s ease-in-out infinite}
+.prow.ute .st.done{background:#22b066;color:#fff;font-size:12.5px;padding:3px 11px}
 .dags{border:2px solid #f0a020;border-radius:12px;background:#fff8ea;padding:8px 10px;margin-top:8px;font-weight:700;color:#7a4b00}
 button.dagsbtn{box-shadow:0 0 0 4px #f0a02044,0 0 16px #f0a02088}
 .post.alllive{border:2px solid #22b066;box-shadow:0 0 22px #22b06640}
 @keyframes glow{0%,100%{box-shadow:0 0 0 4px #22b06622,0 0 14px #22b06644}50%{box-shadow:0 0 0 5px #22b06633,0 0 26px #22b06688}}
-@media (prefers-reduced-motion:reduce){.prow.live{animation:none}}
+@media (prefers-reduced-motion:reduce){.prow.ute{animation:none}}
+details.prow.ute{margin-top:10px}
+details.prow.ute>summary,details.post>summary{display:block;list-style:none;min-height:0;font-weight:inherit;font-size:inherit}
+details.prow.ute>summary::-webkit-details-marker,details.post>summary::-webkit-details-marker{display:none}
+details.prow.ute>summary .head::after{content:"▸";color:#1a8a50;margin-left:6px}
+details.prow.ute[open]>summary .head::after{content:"▾"}
+details.post.alllive{padding:12px;background:#f6fdf9}
+details.post.alllive>summary{cursor:pointer}
+details.post.alllive>summary>b::after{content:"  ▸ visa";font-size:12px;color:#1a8a50;font-weight:600}
+details.post.alllive[open]>summary>b::after{content:"  ▾ dölj"}
+.pubhead{grid-column:1/-1;margin:22px 0 4px;font-size:15px;font-weight:800;color:#1a8a50;border-top:2px solid #22b066;padding-top:12px}
 .prow .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .st{font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:#eeece6;color:#3d3d44;white-space:nowrap}
 .st.plan{background:#e8efff;color:#1d3f8f}.st.done{background:#e3f5ea;color:#11683b}.st.todo{background:#fff1dc;color:#7a4b00}.st.no{background:#fbe5e5;color:#9b2424}
@@ -216,6 +226,7 @@ const el = (tag, cls, text) => {const e = document.createElement(tag); if (cls) 
 const COLORS = {orkestrator:"#17171a",kampanjväljare:"#7b5cff",spanare:"#e05d9b",klippare:"#2f6fec",granskare:"#13a39a",godkännande:"#d98a1c",schemaläggare:"#1f9d5b",analytiker:"#8a6a3f"};
 const PNAMES = {tiktok:"TikTok", youtube:"YouTube", x:"X (postar du själv)", instagram:"Instagram (Reels)"};
 const dur = s => {s = Math.max(0, Math.round(s)); return s < 60 ? `${s} s` : `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;};
+const OPEN = new Set();
 let me = null, lastQueue = "", lastPosts = "", timer = null, S = {};
 const PICON = {tiktok: ["#111", "T"], youtube: ["#e62117", "▶"], x: ["#111", "X"], instagram: ["#d62976", "◎"]};
 const PLAIN = {tiktok: "TikTok", youtube: "YouTube", x: "X", instagram: "Instagram"};
@@ -412,7 +423,7 @@ const FILES = {};
 function checks(k) {
   const row = el("div", "checks"), by = {};
   for (const p of k.plattformar) by[p.plattform] = p;
-  const all = ["youtube", "tiktok", "x", "instagram"];
+  const all = ["youtube", "tiktok", "instagram", "x"].filter(pf => by[pf] && by[pf].status !== "inget konto");
   let done = 0, total = 0;
   for (const pf of all) {
     const p = by[pf];
@@ -473,15 +484,27 @@ function renderPosts(list) {
   const nowS = Date.now() / 1000, dags = {};
   if (S.dags_nu) for (const k of [...list].sort((a, b) => a.id - b.id)) for (const p of k.plattformar)
     if (p.status === "posta själv" && !dags[p.plattform] && nowS - (last[p.plattform] || 0) >= 7200) dags[p.plattform] = p.post_id;
+  const nDone = list.filter(done).length;
+  // Öppnade rutor hålls öppna när panelen ritas om
+  const keep = (d, id) => { d.open = OPEN.has(id); d.addEventListener("toggle", () => d.open ? OPEN.add(id) : OPEN.delete(id)); };
   for (const k of list) {
-    const c = el("div", "post" + (k.plattformar.length && k.plattformar.every(p => p.status === "postad") ? " alllive" : ""));
-    c.append(el("b", "", k.title || "Klipp " + k.id), el("div", "camp", k.kampanj ? "Kampanj: " + k.kampanj : "Ingen kampanj (testklipp)"));
-    c.append(checks(k));
+    const all = done(k);
+    if (all && k === list[list.length - nDone]) box.append(el("div", "pubhead", `Publicerat (${nDone})`));
+    let c;
+    const top = [el("b", "", k.title || "Klipp " + k.id), el("div", "camp", k.kampanj ? "Kampanj: " + k.kampanj : "Ingen kampanj (testklipp)"), checks(k)];
+    if (all) {   // helt publicerat: hopfällt, grön ram, klicka för att öppna
+      c = el("details", "post alllive"); keep(c, "k" + k.id);
+      const sum = el("summary"); sum.append(...top); c.append(sum);
+    } else { c = el("div", "post"); c.append(...top); }
     for (const p of k.plattformar) {
-      const r = el("div", "prow" + (p.status === "postad" ? " live" : "")); const h = el("div", "head");
+      if (p.status === "inget konto") continue;
+      const live = p.status === "postad";
+      const r = el(live ? "details" : "div", "prow" + (live ? " ute" : "")); const h = el("div", "head");
+      if (live) { keep(r, "p" + p.post_id); const sum = el("summary"); sum.append(h); r.append(sum); }
       const [txt, cls] = p.status === "planerad" ? [p.själv ? "Klar att lägga upp om en minut" : `Postas ${when(p.när)}`, "plan"] : p.status === "postad" ? [p.inskickad ? "✓ Publicerad · inskickad" : "✓ Publicerad", "done"]
         : p.status === "posta själv" ? [`Lägg upp själv${S.postfonster ? ", helst " + S.postfonster : ""}`, "todo"] : p.status === "inget konto" ? ["Inget konto", "no"] : [p.status, ""];
-      h.append(el("b", "", PLAIN[p.plattform] || p.plattform), el("span", "st " + cls, txt)); r.append(h);
+      const views = live && p.url ? ` · 👁 ${Number(p.visningar || 0).toLocaleString("sv-SE")}` : "";
+      h.append(el("b", "", PLAIN[p.plattform] || p.plattform), el("span", "st " + cls, txt + views)); if (!live) r.append(h);
       const foot = [];
       if (p.sekretess) foot.push("YouTube: " + p.sekretess);
       if (p.omslag_s != null) foot.push(`Omslag från ${p.omslag_s} s`);
