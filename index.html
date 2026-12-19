@@ -248,7 +248,7 @@ details.prow.ute{border:2px solid #22b066;border-radius:12px;padding:6px 10px}
           <h2>Översikt <small>allt viktigt på ett ställe</small></h2>
           <div class="lamps" id="lamps"></div>
           <h3 class="h3">Behöver dig</h3><div class="needs" id="needs"></div>
-          <h3 class="h3">Senaste felen <small><button class="link" type="button" id="toLog">Hela loggen →</button></small></h3><ol class="errs" id="errs"></ol>
+          <h3 class="h3">Senaste felen <small><button class="link" type="button" id="clearErr">Rensa fel</button> · <button class="link" type="button" id="toLog">Hela loggen →</button></small></h3><ol class="errs" id="errs"></ol>
         </section>
         <section class="panel board" data-sec="agenter">
           <div class="sources" id="sources"></div><div class="stem"></div>
@@ -258,7 +258,7 @@ details.prow.ute{border:2px solid #22b066;border-radius:12px;padding:6px 10px}
         </section>
         <section class="panel" data-sec="ko"><h2>Väntar på dig <small id="qcount"></small></h2><div class="queue" id="queue"></div></section>
         <section class="panel" data-sec="postning"><h2>Efter godkänt <small id="pwin"></small></h2><div class="posts" id="posts"></div></section>
-        <section class="panel" data-sec="kanaler"><h2>Kanaler <small>en rad per nisch, alla plattformar</small></h2>
+        <section class="panel" data-sec="kanaler"><h2>Kanaler <small>en rad per nisch, alla plattformar · <button class="link" type="button" id="clearErr2">Rensa fel</button></small></h2>
           <div class="ov" id="chan"></div>
           <div class="note">✓ kopplad · ✗ inte kopplad · siffran är poster i dag av max · 👁 visningar totalt. Rött = fel senaste 6 timmarna, tryck för att se det.</div>
           <div id="chanErr"></div></section>
@@ -357,6 +357,8 @@ function go(tab) {
   scrollTo(0, 0);
 }
 for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => go(b.dataset.tab));
+$("clearErr").addEventListener("click", clearErrors);
+$("clearErr2").addEventListener("click", clearErrors);
 $("toLog").addEventListener("click", () => { $("fErr").checked = true; go("logg"); renderLog(EV); });
 for (const id of ["fAgent", "fErr", "fText"]) $(id).addEventListener("input", () => renderLog(EV));
 $("logout").addEventListener("click", async () => { await sb.auth.signOut(); lastQueue = ""; start(); });
@@ -850,6 +852,13 @@ function renderAgents(list) {
 let EV = [];
 const SEEN_KEY = "klippbyran-fel-sedda";
 const seenAt = () => Number(localStorage.getItem(SEEN_KEY) || 0);
+// Rensa fel: allt före den tiden göms i översikten, kanalerna och bannern (loggen behåller allt)
+const CLEAR_KEY = "klippbyran-fel-rensade";
+const clearedAt = () => Number(localStorage.getItem(CLEAR_KEY) || 0);
+const fresh = e => Date.parse(e.at) > clearedAt();
+const accFel = a => a.fel && a.fel.at * 1000 > clearedAt() ? a.fel : null;
+function clearErrors() { localStorage.setItem(CLEAR_KEY, String(Date.now())); seeErrors();
+  lastQueue = ""; load(); }
 function seeErrors() { const t = EV.filter(e => e.kind === "fel").map(e => Date.parse(e.at))[0]; if (t) localStorage.setItem(SEEN_KEY, String(t)); paintErrors(); }
 const stamp = at => { const d = new Date(at); const today = new Date().toDateString() === d.toDateString();
   return d.toLocaleString("sv-SE", today ? {hour: "2-digit", minute: "2-digit"} : {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}); };
@@ -876,7 +885,7 @@ function paintErrors() {
 // Översikten: lampor för varje del, det som väntar på dig och de senaste felen
 function renderOverview(s, age, waiting) {
   const k = s.konton || []; const now = Date.now() / 1000; const day = 86400;
-  const errs = EV.filter(e => e.kind === "fel");
+  const errs = EV.filter(e => e.kind === "fel" && fresh(e));
   const recent = errs.filter(e => Date.now() - Date.parse(e.at) < day * 1000);
   const lamp = (title, state, line, tab) => { const d = el("div", "lamp"); const b = el("b");
     b.append(el("span", "light " + state), document.createTextNode(title)); d.append(b, el("div", "s", line));
@@ -888,9 +897,9 @@ function renderOverview(s, age, waiting) {
   for (const [p, name] of [["youtube", "YouTube"], ["instagram", "Instagram"], ["tiktok", "TikTok"]]) {
     const acc = k.filter(a => a.plattform === p);
     if (!acc.length) { L.push(lamp(name, "", "Inget konto än", "kanaler")); continue; }
-    const conn = acc.filter(a => a.kopplad).length, bad = acc.filter(a => a.fel);
+    const conn = acc.filter(a => a.kopplad).length, bad = acc.filter(accFel);
     L.push(lamp(name, bad.length ? "bad" : conn ? "ok" : "warn",
-      bad.length ? `Fel: ${bad[0].fel.text.slice(0, 70)}` : `${conn} av ${acc.length} kopplade · ${acc.reduce((n, a) => n + a.idag, 0)} poster i dag`, "kanaler"));
+      bad.length ? `Fel: ${accFel(bad[0]).text.slice(0, 70)}` : `${conn} av ${acc.length} kopplade · ${acc.reduce((n, a) => n + a.idag, 0)} poster i dag`, "kanaler"));
   }
   const pool = (s.kvoter || []).filter(q => q.aktiv);
   L.push(lamp("AI-poolen", pool.some(q => q.ok !== false) ? "ok" : pool.length ? "bad" : "warn",
@@ -916,7 +925,7 @@ function renderOverview(s, age, waiting) {
   $("badge0").hidden = !(waiting + off.length); $("badge0").textContent = waiting + off.length;
 
   // Bannern: motorn tyst länge eller nya fel du inte sett
-  const unseen = errs.filter(e => Date.parse(e.at) > seenAt() && Date.now() - Date.parse(e.at) < 3600 * 1000);
+  const unseen = errs.filter(e => fresh(e) && Date.parse(e.at) > seenAt() && Date.now() - Date.parse(e.at) < 3600 * 1000);
   const ban = $("banner"); ban.replaceChildren(); ban.hidden = true;
   if (age !== null && age > 300) {
     ban.append(el("b", "", `⚠ Datorn har inte synkat på ${dur(age)}. Motorn (python -m agency panel) kan ha stannat, eller datorn sover.`)); ban.hidden = false;
@@ -949,7 +958,7 @@ function renderChannels(k) {
         td.append(h, m);
         if (!a.aktiv) td.append(el("div", "m", "Pausat"));
         if (a.nyckel_till) td.append(el("div", "m", `Nyckel t.o.m. ${new Date(a.nyckel_till * 1000).toLocaleDateString("sv-SE")}`));
-        if (a.fel) { td.classList.add("bad"); bad++; td.title = a.fel.text;
+        if (accFel(a)) { td.classList.add("bad"); bad++; td.title = a.fel.text;
           td.addEventListener("click", () => { $("fText").value = a.plattform; $("fErr").checked = true; go("logg"); renderLog(EV); });
           td.append(el("div", "m fel", "⚠ " + a.fel.text.slice(0, 60))); }
       }
