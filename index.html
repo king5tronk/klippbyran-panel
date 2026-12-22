@@ -415,7 +415,8 @@ function videosteg(v) {
   const h = el("section"); const g = v.granskning || {}, anm = g.anmarkningar || [];
   if (g.ai) h.append(el("div", "not" + (g.ai === "godkänd" && !anm.length ? " bra" : ""), el("b", "", "Granskaren"),
     el("span", "", ({"godkänd": "Claude har tittat igenom videon och godkänt den.", "underkänd": "Claude har tittat igenom videon och hittat fel.", "av": "Bara rörelsen är mätt. AI-granskningen är avstängd under System."}[g.ai] || "AI-granskningen kunde inte köras, så bara rörelsen är mätt. Titta extra noga.")
-      + (anm.length ? ` ${anm.length} anmärkningar, se scenerna.` : ""))));
+      + (anm.length ? ` ${anm.length} anmärkningar, se scenerna.` : "")),
+    minTur && g.ai === "kunde inte köras" ? el("div", "rad", knapp("Granska igen", "", b => skicka({vad: "granska_igen", video: v.id}, b))) : ""));
   const losa = anm.filter(a => !v.scener.some(s => s.id === a.scen)); for (const a of losa) h.append(el("p", "anm", a.text));
   const komm = {}, rader = [];
   const lista = el("div", "lista", v.scener.map(s => {
