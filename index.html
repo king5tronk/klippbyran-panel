@@ -488,11 +488,12 @@ const ladda_ner = v => async b => {
 
 // --- Spanaren ----------------------------------------------------------------------------------------------
 function spanare() {
-  const f = el("form", "box"), [l, inp] = falt("input", "Länk till ett YouTube- eller Instagram-konto", U("sp:lank"), x => { U("sp:lank", x); visa(); }); inp.placeholder = "instagram.com/konto eller youtube.com/@kanal"; inp.required = true; inp.autocapitalize = "none";
+  const f = el("form", "box"), [l, inp] = falt("input", "Länk till ett YouTube- eller Instagram-konto, eller ett Instagram-inlägg", U("sp:lank"), x => { U("sp:lank", x); visa(); }); inp.placeholder = "instagram.com/konto eller youtube.com/@kanal"; inp.required = true; inp.autocapitalize = "none";
   const [l2, t2] = falt("textarea", "Kommentarer (valfritt). Klistra in hela sidan, så rensar Spanaren", U("sp:text"), x => U("sp:text", x)); t2.maxLength = 300000;
   const info = el("p", "sub txt"), b = el("button", "main", "Spana");
   const visa = () => { const ig = /instagram/i.test(inp.value), yt = /youtu/i.test(inp.value), sp = P?.spanare;
-    info.textContent = ig ? "Instagram ger ut titlar, visningar, gillningar och antalet kommentarer, men aldrig vad som står i dem. Öppna inlägget på datorn, bläddra fram kommentarerna, tryck Ctrl+A och Ctrl+C och klistra in allt här. Spanaren plockar ut kommentarerna och slänger resten, även namnen." + (sp && !sp.instagram ? " Just nu saknas dessutom en nyckel från Facebook-inloggning, så bara det du klistrar in blir läst." : "")
+    info.textContent = ig && sp?.apify ? "Länka till ett konto eller ett enda inlägg. Titlar och kommentarer hämtas automatiskt genom Apify, och kostnaden står i rapporten. Klistrar du in kommentarer själv hämtas inga fler."
+      : ig ? "Instagram ger ut titlar, visningar, gillningar och antalet kommentarer, men aldrig vad som står i dem. Öppna inlägget på datorn, bläddra fram kommentarerna, tryck Ctrl+A och Ctrl+C och klistra in allt här. Spanaren plockar ut kommentarerna och slänger resten, även namnen." + (sp && !sp.instagram ? " Just nu saknas dessutom en nyckel från Facebook-inloggning, så bara det du klistrar in blir läst." : "")
       : yt ? "Från YouTube läser Spanaren titlar, visningar och kommentarer." + (sp && !sp.youtube ? " Just nu saknas en YouTube-nyckel på datorn." : "") : "YouTube ger titlar, visningar och kommentarer. Instagram ger allt utom kommentarernas text."; };
   visa(); f.append(l, info, l2, el("div", "rad", b));
   f.addEventListener("submit", async e => { e.preventDefault(); const v = inp.value.trim();
