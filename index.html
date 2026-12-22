@@ -491,7 +491,7 @@ function spanare() {
   const [l2, t2] = falt("textarea", "Titlar eller kommentarer du kopierat (valfritt, en per rad)", U("sp:text"), x => U("sp:text", x)); t2.maxLength = 15000;
   const info = el("p", "sub txt"), b = el("button", "main", "Spana");
   const visa = () => { const ig = /instagram/i.test(inp.value), yt = /youtu/i.test(inp.value), sp = P?.spanare;
-    info.textContent = ig ? "Instagram ger ut titlar, gillningar och antalet kommentarer, men aldrig vad som står i dem. Klistra in de intressantaste själv." + (sp && !sp.instagram ? " Just nu saknas dessutom en nyckel från Facebook-inloggning, så bara det du klistrar in blir läst." : "")
+    info.textContent = ig ? "Instagram ger ut titlar, visningar, gillningar och antalet kommentarer, men aldrig vad som står i dem. Klistra in de intressantaste själv." + (sp && !sp.instagram ? " Just nu saknas dessutom en nyckel från Facebook-inloggning, så bara det du klistrar in blir läst." : "")
       : yt ? "Från YouTube läser Spanaren titlar, visningar och kommentarer." + (sp && !sp.youtube ? " Just nu saknas en YouTube-nyckel på datorn." : "") : "YouTube ger titlar, visningar och kommentarer. Instagram ger allt utom kommentarernas text."; };
   visa(); f.append(l, info, l2, el("div", "rad", b));
   f.addEventListener("submit", async e => { e.preventDefault(); const v = inp.value.trim();
@@ -515,7 +515,7 @@ function rapport(s) {
     const del = (id, rubrik, inneh) => { const d = el("details", "", el("summary", "", rubrik), inneh); d.dataset.id = s.id + id; k.append(d); };
     if (a.onskemal?.length) del("o", `Tittarna ber om (${a.onskemal.length})`, el("ul", "", a.onskemal.map(o => el("li", "", el("b", "", o.amne), o.antal ? ` ${o.antal} st. ` : " ", o.exempel ? `"${o.exempel}"` : ""))));
     if (a.bast?.length) del("b", "Det som gått bäst", el("ul", "", a.bast.map(o => el("li", "", el("b", "", o.titel), " ", o.varfor || ""))));
-    if (r.videor?.length) del("v", `Titlar (${r.videor.length})`, el("div", "tabell", el("table", "", el("tr", "", el("th", "", "Titel"), el("th", "t", r.plattform === "youtube" ? "Visningar" : "Gilla"), el("th", "t", "Komm.")), r.videor.map(v => el("tr", "", el("td", "", v.titel || "(utan text)"), el("td", "t", tal(v.visningar ?? v.gilla)), el("td", "t", tal(v.kommentarer)))))));
+    if (r.videor?.length) del("v", `Titlar (${r.videor.length})`, el("div", "tabell", el("table", "", el("tr", "", el("th", "", "Titel"), el("th", "t", r.videor.some(v => v.visningar != null) ? "Visningar" : "Gilla"), el("th", "t", "Komm.")), r.videor.map(v => el("tr", "", el("td", "", v.titel || "(utan text)"), el("td", "t", r.videor.some(x => x.visningar != null) ? (v.visningar == null ? "" : tal(v.visningar)) : tal(v.gilla)), el("td", "t", tal(v.kommentarer)))))));
   }
   if (["klar", "fel"].includes(s.status)) k.append(el("div", "rad", knapp("Spana igen", "", b => skicka({vad: "spana_igen", spaning: s.id}, b)), knapp("Ta bort", "text", b => skicka({vad: "spaning_bort", spaning: s.id}, b))));
   return k;
