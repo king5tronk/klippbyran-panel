@@ -4,10 +4,31 @@
 // --- Utläggningen: datorn skriver texterna och Buffer lägger ut. Ägaren godkänner bara filmen. -----------------------
 const utelankar = id => Object.entries(I.get(Number(id))?.bygge?.ute || {}).filter(([p, x]) => PLATT[p] && /^https:/.test(x?.url || "")).map(([p, x]) => [p, x.url, x.tid]);
 function utlaggning(i) {
-  const ute = utelankar(i.id), t = i.bygge?.texter || {}, god = filmbeslut(i) === "godkand";
+  const ute = utelankar(i.id), god = filmbeslut(i) === "godkand";
   return el("section", "", el("h2", "", "Utläggning"), el("div", "box", el("p", "txt", ute.length ? "Den här ligger ute." : P?.buffer ? (god ? "Filmen är godkänd och läggs ut genom Buffer." : "Buffer lägger ut den när du har godkänt filmen.") : "Den ska läggas ut genom Buffer när du har godkänt filmen. Buffer är inte kopplat än."),
-    ute.length ? el("div", "rad", ute.map(([p, url]) => { const a = lank(url, "btn", `Se på ${PLATT[p]}`); a.target = "_blank"; a.rel = "noopener"; return a; })) : "",
-    Object.keys(PLATT).some(p => t[p]) ? el("details", "", el("summary", "", "Läs texterna som följer med"), el("div", "platta", Object.entries(PLATT).filter(([p]) => t[p]).map(([p, n]) => el("div", "", el("h3", "", n), t[p].titel ? el("p", "txt", el("b", "", t[p].titel)) : "", el("p", "txt anteckning", t[p].text || ""))))) : ""));
+    ute.length ? el("div", "rad", ute.map(([p, url]) => { const a = lank(url, "btn", `Se på ${PLATT[p]}`); a.target = "_blank"; a.rel = "noopener"; return a; })) : ""), inlagg(i));
+}
+
+// --- Utkastet: så här kommer inlägget att se ut på varje plattform. Texterna skriver datorn i bygge.texter. ----------
+const MAXTAGGAR = 5;                                       // Instagram och TikTok tar högst fem, och vi håller samma gräns på YouTube
+const taggar = t => [...new Set((t || "").match(/#[\p{L}\p{N}_]+/gu) || [])];
+const utantaggar = t => (t || "").replace(/#[\p{L}\p{N}_]+/gu, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+function inlagg(i) {
+  const texter = i.bygge?.texter || {}, finns = Object.keys(PLATT).filter(p => texter[p]);
+  if (!finns.length) return el("div", "box", el("h3", "", "Så här blir inlägget"), el("p", "sub", "Titel, beskrivning och hashtags är inte skrivna än. De dyker upp här när datorn har skrivit dem."));
+  const p = finns.includes(vy.utkast) ? vy.utkast : finns[0], x = texter[p], yt = p === "youtube", titel = yt ? utantaggar(x.titel) : "", text = utantaggar(x.text), tg = taggar(`${yt ? x.titel + " " : ""}${x.text}`), namn = P?.namn || "Kanalens namn";
+  const v = el("video"); v.playsInline = true; v.loop = true; v.preload = i.bygge.omslag ? "none" : "metadata"; if (i.bygge.film) signera(i.bygge.film).then(u => { v.src = u; }); if (i.bygge.omslag) signera(i.bygge.omslag).then(u => { v.poster = u; });
+  const spela = knapp("Spela", "spela", () => { v.paused ? v.play().catch(() => rost("Filmen kunde inte spelas")) : v.pause(); }); v.onplay = () => { spela.textContent = "Pausa"; }; v.onpause = () => { spela.textContent = "Spela"; };
+  const mer = el("p", "bildtext", yt ? titel : `${text} ${tg.join(" ")}`), kort_ = !yt && mer.textContent.length > 70, visa = knapp("mer", "vismer", () => { const o = mer.classList.toggle("oppen"); visa.textContent = o ? "mindre" : "mer"; visa.setAttribute("aria-expanded", o); }); visa.setAttribute("aria-expanded", "false");
+  const sida = el("div", "sidknappar", el("i"), el("i"), el("i")); sida.setAttribute("aria-hidden", "true");
+  const mobil = el("div", "mobil", v, spela, sida, el("div", "underrad", el("b", "", namn), mer, kort_ ? visa : "", yt && tg.length ? el("p", "tre", tg.slice(0, 3).join(" ")) : ""));
+  const rad = (rub, varde, under, fel) => el("div", "utrad", el("h4", "", rub), varde, under ? el("p", fel ? "anm" : "sub", under) : "");
+  const forManga = tg.length > MAXTAGGAR, langd = (yt ? x.titel : x.text).length, tak = yt ? 100 : p === "instagram" ? 2200 : 4000;
+  return el("div", "box", el("h3", "", "Så här blir inlägget"), piller(finns.map(q => [q, PLATT[q]]), p, q => { sattVy("utkast", q); om(); }, "Plattform"), el("div", "utkast", mobil, el("div", "platta",
+    yt ? rad("Titel", el("p", "txt", el("b", "", x.titel)), `${langd} av högst ${tak} tecken`, langd > tak) : "",
+    rad(yt ? "Beskrivning" : "Bildtext", el("p", "txt anteckning", text || "Tom"), yt ? "" : `${langd} av högst ${tal(tak)} tecken`, !yt && langd > tak),
+    rad("Hashtags", el("div", "lampor", tg.map(t => el("span", "lamp", t))), tg.length ? `${tg.length} av högst ${MAXTAGGAR}` + (forManga ? ". För många, datorn måste korta ner dem." : yt ? ". YouTube visar högst tre vid titeln och väljer själv vilka." : "") : "Inga hashtags", forManga),
+    el("p", "sub", "Ungefär så här. Apparna flyttar runt knapparna ibland. Vill du ändra texten, skriv till Claude i chatten."))));
 }
 
 // --- Manuskollen: räknar på manuset och säger vad som ser konstigt ut ---------------------------------------------------
