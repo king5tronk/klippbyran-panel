@@ -3,10 +3,28 @@
 
 // --- Utläggningen: datorn skriver texterna och Buffer lägger ut. Ägaren godkänner bara filmen. -----------------------
 const utelankar = id => Object.entries(I.get(Number(id))?.bygge?.ute || {}).filter(([p, x]) => PLATT[p] && /^https:/.test(x?.url || "")).map(([p, x]) => [p, x.url, x.tid]);
+// Nästa klockan 18, minst en halvtimme bort. Då är det mitt på dagen i USA.
+function nastatid() { const d = new Date(); d.setHours(18, 0, 0, 0); if (d - Date.now() < 18e5) d.setDate(d.getDate() + 1); return d; }
+const falttid = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+const klockslag = ms => new Date(ms).toLocaleString("sv-SE", {weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"});
+const LAGE = {planerad: "Planerad", laggs_ut: "Läggs ut nu", klar: "Ute", fel: "Fel"};
 function utlaggning(i) {
-  const ute = utelankar(i.id), god = filmbeslut(i) === "godkand";
-  return el("section", "", el("h2", "", "Utläggning"), el("div", "box", el("p", "txt", ute.length ? "Den här ligger ute." : P?.buffer ? (god ? "Filmen är godkänd och läggs ut genom Buffer." : "Buffer lägger ut den när du har godkänt filmen.") : "Den ska läggas ut genom Buffer när du har godkänt filmen. Buffer är inte kopplat än."),
-    ute.length ? el("div", "rad", ute.map(([p, url]) => { const a = lank(url, "btn", `Se på ${PLATT[p]}`); a.target = "_blank"; a.rel = "noopener"; return a; })) : ""), inlagg(i));
+  const ute = utelankar(i.id), plan = i.bygge?.plan, kan_ = !!P?.kan?.includes("lagg_ut"), ko = filmko(i, "lagg_ut"), stopp = filmko(i, "stoppa_ut"), ver = i.bygge?.version || 1, ut = el("div", "box");
+  if (ute.length) ut.append(el("p", "txt", "Den här ligger ute."), el("div", "rad", ute.map(([p, url]) => { const a = lank(url, "btn", `Se på ${PLATT[p]}`); a.target = "_blank"; a.rel = "noopener"; return a; })));
+  if (plan && !ko) ut.append(el("p", "txt", plan.status === "planerad" ? `Läggs ut ${klockslag(plan.tid)}.` : plan.text || LAGE[plan.status] || ""), el("ul", "", Object.entries(plan.plattformar || {}).filter(([p]) => PLATT[p]).map(([p, x]) => el("li", x.status === "fel" ? "anm" : "txt", `${PLATT[p]}: ${LAGE[x.status] || x.status}${x.text ? ". " + x.text : ""}`))));
+  if (ko) ut.append(el("p", "txt", igang() ? "Skickat. Datorn lägger in den i Buffer nu." : "Skickat. Datorn lägger in den i Buffer när den är på."));
+  if (kan_ && (ko || plan?.status === "planerad")) { const s = knapp(stopp ? "Stoppas" : "Stoppa utläggningen", "", b => skicka({vad: "stoppa_ut", forslag: i.id}, b).then(ok => ok && om())); s.disabled = stopp; ut.append(el("div", "rad", s)); }
+  else if (!ute.length && (!plan || plan.status === "fel")) {
+    if (!kan_) ut.append(el("p", "txt", "Den läggs ut genom Buffer på YouTube, Instagram och TikTok. Knappen dyker upp här när datorn är kopplad till Buffer."));
+    else {
+      const k = `ut${i.id}`, [l, f] = falt("input", "När ska den ut?", U(k) || falttid(nastatid()), x => U(k, x)); f.type = "datetime-local";
+      const skick = async (b, tid) => { if (!(tid > Date.now() - 6e4)) return visaFel(b, "Välj en tid som inte har varit."); b.disabled = true;
+        if (await andraPan("filmbeslut", {}, d => { d[i.id] = {beslut: "godkand", version: ver, tid: Date.now()}; return d; }, b) && await skicka({vad: "lagg_ut", forslag: i.id, version: ver, tid}, b)) { U(k, null); om(); rost("Skickat till datorn"); } else b.disabled = false; };
+      const nu = knapp("Lägg ut nu", "", b => { if (b.dataset.saker) return skick(b, Date.now()); b.dataset.saker = 1; b.textContent = "Tryck igen för att lägga ut nu"; });
+      ut.append(el("p", "txt", `Ett tryck godkänner version ${ver} och lägger ut den på YouTube, Instagram och TikTok. Kolla utkasten här under först.`), l, el("div", "rad", knapp("Godkänn och lägg ut", "main", b => skick(b, new Date(f.value).getTime())), nu), el("p", "sub", "Du kan stoppa den fram till tiden du valt."));
+    }
+  }
+  return el("section", "", el("h2", "", "Utläggning"), ut, inlagg(i));
 }
 
 // --- Utkastet: så här kommer inlägget att se ut på varje plattform. Texterna skriver datorn i bygge.texter. ----------
