@@ -39,9 +39,9 @@ function forhandsvisa(i) {
   const godkann = b => andraPan("filmbeslut", {}, d => { d[i.id] = {beslut: "godkand", version: ver, tid: Date.now()}; return d; }, b);
   const [l, f] = falt("input", "När ska den ut?", falttid(nastatid()), () => {}); f.type = "datetime-local";
   const skick = async (b, tid) => { const h = hinder(); if (h) return visaFel(b, h); if (!(tid > Date.now() - 6e4)) return visaFel(b, "Välj en tid som inte har varit."); b.disabled = true;
-    if (await godkann(b) && await skicka({vad: "lagg_ut", forslag: i.id, version: ver, tid}, b)) { d.close(); om(); konfetti(); rost("Skickat till datorn"); } else b.disabled = false; };
+    if (await godkann(b) && await skicka({vad: "lagg_ut", forslag: i.id, version: ver, tid}, b)) { d.close(); om(); scrollTo({top: 0}); konfetti(); rost("Skickat till datorn"); } else b.disabled = false; };
   const nu = knapp("Lägg ut nu", "", b => { if (b.dataset.saker) return skick(b, Date.now()); b.dataset.saker = 1; b.textContent = "Tryck igen för att lägga ut nu"; });
-  const bara = knapp("Bara godkänn, lägg ut senare", kan_ ? "text" : "main", async b => { if (await godkann(b)) { d.close(); om(); rost("Filmen är godkänd"); } });
+  const bara = knapp("Bara godkänn, lägg ut senare", kan_ ? "text" : "main", async b => { if (await godkann(b)) { d.close(); om(); scrollTo({top: 0}); rost("Filmen är godkänd"); } });
   const d = dialog("Så här blir inläggen", el("div", "platta",
     finns.length ? el("div", "trekort", finns.map(p => el("div", "platta", el("h3", "", PLATT[p]), mobilbild(i, p), el("details", "", el("summary", "", "Hela texten"), p === "youtube" ? el("p", "txt", el("b", "", texter[p].titel)) : "", el("p", "txt anteckning", texter[p].text))))) : el("p", "anm", "Texterna är inte skrivna än, så den kan inte läggas ut."),
     oklara ? el("p", "anm obs", `${oklara} ${oklara === 1 ? "kommentar är inte åtgärdad" : "kommentarer är inte åtgärdade"} än. Lägger du ut nu kommer ändringen inte med.`) : "",
