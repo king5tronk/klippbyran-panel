@@ -15,10 +15,10 @@ function videorad(v) {
 function nyVideo(id) {
   const f = el("form", "box"); const [l, inp] = falt("textarea", "Vad ska nästa video handla om?", U(id), v => U(id, v));
   inp.placeholder = "Till exempel: vad händer när ett bi sticker dig"; inp.maxLength = 300; inp.required = true;
-  const b = el("button", "main", "Skriv manus"); f.append(l, el("div", "rad", b));
+  const b = el("button", "main", "Gör video"); f.append(l, el("p", "sub", "Datorn skriver manuset, kollar fakta och bygger filmen. Du godkänner den på slutet."), el("div", "rad", b));
   const ko = vantar.filter(iKo("ny")); for (const a of ko) f.append(el("p", "sub", `Sparat: "${a.data.amne}"`));
   f.addEventListener("submit", async e => { e.preventDefault(); const amne = inp.value.trim(); if (!amne) return;
-    U(id, null); if (!await skicka({vad: "ny", amne}, b)) U(id, amne); });
+    U(id, null); if (!await goravamne(amne, amne, true, b)) U(id, amne); });
   return f;
 }
 

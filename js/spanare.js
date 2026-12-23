@@ -25,8 +25,8 @@ function rapport(s) {
   if (s.status === "klar") {
     k.append(el("p", "sub", [r.foljare ? `${tal(r.foljare)} följare` : "", r.antal ? `${r.antal} videor lästa` : "", `${r.last_kommentarer} kommentarer hittade`, r.till_ai < r.last_kommentarer ? `${r.till_ai} lästa av AI` : "", r.datum].filter(Boolean).join(" · ")));
     if (r.obs) k.append(el("p", "anm obs", r.obs));
-    if (a.ideer?.length) k.append(el("h3", "", "Idéer till egna videor"), el("div", "lista", a.ideer.map(i => { const redan = videor().some(v => v.amne === i.titel) || vantar.some(x => x.data?.amne === i.titel);
-      const b = knapp(redan ? "Redan vald" : "Gör videon", "", b => skicka({vad: "ny", amne: i.titel, kalla: `${i.varfor || ""} (spaning på ${r.namn})`}, b)); b.disabled = redan;
+    if (a.ideer?.length) k.append(el("h3", "", "Idéer till egna videor"), el("div", "lista", a.ideer.map(i => { const finns = sammaide(i.titel);
+      const b = finns ? lank("#ide/" + finns.id, "btn", "Redan vald, öppna den") : knapp("Gör videon", "", b => goravamne(i.titel, `${i.varfor || ""} (spaning på ${r.namn})`, false, b));
       return el("div", "scen", el("b", "", i.titel), el("p", "sub txt", i.varfor), el("div", "rad", b)); })));
     const del = (id, rubrik, inneh) => { const d = el("details", "", el("summary", "", rubrik), inneh); d.dataset.id = s.id + id; k.append(d); };
     if (a.onskemal?.length) del("o", `Tittarna ber om (${a.onskemal.length})`, el("ul", "", a.onskemal.map(o => el("li", "", el("b", "", o.amne), o.antal ? ` ${o.antal} st. ` : " ", o.exempel ? `"${o.exempel}"` : ""))));

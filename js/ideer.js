@@ -183,16 +183,28 @@ function sidIde(id) {
       el("div", "lista", i.scener.map((s, nr) => el("div", "manus" + (kick(s) ? " kick" : ""), el("span", "nar", `${tid(s.fran)} till ${tid(s.till)}`), el("span", "hud", "▶▶ " + s.hud), el("p", "txt", s.bild), el("p", "skylt", s.text), el("p", "sub", "Ljud: " + s.ljud), scenkommentar(i, nr))))), el("div", "box", koll)); }
   if (har) ut.at(-1).append(manuskoll(i), titelforslag(i)); if (i.fakta?.length || i.kvar?.length) ut.push(el("section", "", el("h2", "", "Fakta och källor"), el("div", "box", el("ul", "", (i.fakta || []).map(kalla))), i.kvar?.length ? kollista(i, i.kvar, "Agenterna kollar det här innan bygget") : ""));
   if (i.bygge?.status === "klar") ut.push(el("section", "", el("h2", "", "Innan den läggs ut"), kollista(i, KLARLISTA, "Agenternas koll")), utlaggning(i));
-  ut.push(el("section", "", el("h2", "", "Ditt val"), val)); if (har) ut.push(gordel(i)); return ut;
+  ut.push(el("section", "", el("h2", "", "Ditt val"), val)); if (har || utan_manus()) ut.push(gordel(i)); return ut;
 }
 
 // Gör video: ett tryck, sedan bygger datorn hela filmen själv. Datorn svarar i idéns fält bygge.
 const filmko = (i, vad) => vantar.some(a => a.data?.vad === vad && a.data.forslag === i.id);
-const byggbar = i => !!P?.kan?.includes("gor_film") && !!i.scener?.length && !i.kastad && !filmko(i, "gor_film") && !["bestalld", "byggs", "klar"].includes(i.bygge?.status);
+const utan_manus = () => !!P?.kan?.includes("film_utan_manus");                  // datorn skriver manuset själv innan den bygger
+const byggbar = i => !!P?.kan?.includes("gor_film") && (!!i.scener?.length || utan_manus()) && !i.kastad && !filmko(i, "gor_film") && !["bestalld", "byggs", "klar"].includes(i.bygge?.status);
 async function gorfilm(i, b) {
   if (filmko(i, "gor_film")) return; const text = U(`ide${i.id}`);           // en kommentar som inte är sparad ska också med
   b.disabled = true; if (!await andraIde(i.id, {beslut: "vald", ...(text == null ? {} : {kommentar: text})})) { b.disabled = false; return; }
   U(`ide${i.id}`, null); if (await skicka({vad: "gor_film", forslag: i.id}, b)) { om(); rost(igang() ? "Beställd. Datorn börjar strax." : "Beställd. Den börjar när datorn är på."); }
+}
+// Från bara ett ämne till film: ämnet blir en vald idé, sedan skriver och bygger datorn allt själv
+const sammaide = t => forslag().find(i => sokbar(i.titel) === sokbar(t.slice(0, 90)) || (i.amne && sokbar(i.amne) === sokbar(t)));
+async function goravamne(amne, sv, fritext, b) {
+  b.disabled = true; const finns = sammaide(amne); let id = finns?.id;
+  if (finns && (["bestalld", "byggs", "klar"].includes(finns.bygge?.status) || filmko(finns, "gor_film"))) { location.hash = "ide/" + id; rost("Den är redan beställd"); return true; }
+  if (finns && finns.beslut !== "vald" && !await andraIde(id, {beslut: "vald"})) { b.disabled = false; return false; }
+  if (!id) { const {data, error} = await sb.from("clip_forslag").insert({data: {titel: amne.slice(0, 90), amne, sv, tema: "alltid", ...(fritext ? {fritext: true} : {})}, beslut: "vald", etiketter: [], stjarna: false, egen: true}).select("id");
+    if (error || !data?.[0]) { b.disabled = false; visaFel(b, "Gick inte att spara: " + (error?.message || "inget svar")); return false; } id = data[0].id; }
+  if (!await skicka({vad: utan_manus() ? "gor_film" : "skriv_ide", forslag: id}, b)) return false;
+  om(); rost(igang() ? "Beställd. Datorn skriver manuset och gör filmen." : "Beställd. Datorn börjar när den är på."); return true;
 }
 function gordel(i) {
   const s = i.bygge?.status, ko = filmko(i, "gor_film"), stopp = filmko(i, "stoppa_film"), andel = Math.min(1, Math.max(0, Number(i.bygge?.andel) || 0)), kort = (rub, ...x) => el("section", "", el("div", "gordel", el("h2", "", rub), ...x));
@@ -202,7 +214,7 @@ function gordel(i) {
     return kort(s === "byggs" ? "Videon görs nu" : "Videon är beställd", el("p", "txt", i.bygge?.text || (igang() ? "Datorn börjar strax." : "Datorn är av. Bygget börjar när den är på.")), s === "byggs" ? m : "", P?.pausad ? el("p", "sub", "Pausad medan du spelar.") : "", el("p", "sub", "Du kan stänga sidan. Filmen dyker upp här när den är klar."), el("div", "rad", st)); }
   if (i.kastad) return "";
   if (!P?.kan?.includes("gor_film")) return kort("Gör den här videon?", el("p", "txt", "Datorn kan inte ta emot beställningen än. Kopiera den och skicka den till Claude i chatten."), el("div", "rad", knapp("Kopiera beställningen till Claude", "main", b => kopiera(bestallning(i), b))));
-  return kort(s === "fel" ? "Bygget stannade" : "Gör den här videon?", el("p", "txt", s === "fel" ? i.bygge.text || "Något gick fel." : "Ett tryck, sedan gör datorn hela filmen själv. Du får titta och godkänna innan något läggs ut."), el("div", "rad", knapp(s === "fel" ? "Försök igen" : "Gör video", "main stor", b => gorfilm(i, b))), el("p", "sub", "Det tar några timmar och drar av din Claude-prenumeration. Datorn behöver vara på." + (igang() ? "" : " Just nu är den av.")));
+  return kort(s === "fel" ? "Bygget stannade" : "Gör den här videon?", el("p", "txt", s === "fel" ? i.bygge.text || "Något gick fel." : (i.scener?.length ? "Ett tryck, sedan gör datorn hela filmen själv." : "Ett tryck, sedan skriver datorn manuset, kollar fakta och gör hela filmen själv.") + " Du får titta och godkänna innan något läggs ut."), el("div", "rad", knapp(s === "fel" ? "Försök igen" : "Gör video", "main stor", b => gorfilm(i, b))), el("p", "sub", "Det tar några timmar och drar av din Claude-prenumeration. Datorn behöver vara på." + (igang() ? "" : " Just nu är den av.")));
 }
 
 // Provspela: manuset i rätt tempo, med hud och skylt som i videon
