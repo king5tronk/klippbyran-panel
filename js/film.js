@@ -29,5 +29,5 @@ function filmsteg(i) {
     el("div", "platta", beslut === "godkand" ? el("div", "not bra", el("b", "", "Du har godkänt filmen"), el("span", "", "Välj när den ska ut längre ner, under Utläggning."), el("div", "rad", knapp("Ångra", "", b => satt(null, b)))) : "",
       el("div", "box", el("p", "", "Kommentar vid ", nu), l, el("div", "rad", spara)), noter.length ? lista : el("p", "sub", "Pausa filmen där något ska ändras och skriv. Datorn ändrar eller svarar själv."),
       forra.length ? el("div", "", el("h3", "", "Tidigare kommentarer"), el("div", "lista", forra.map(n => el("div", "scen", el("div", "topp", el("b", "", tid(n.t)), el("p", "txt", n.text)), notsvar(i, n))))) : "",
-      beslut === "godkand" ? "" : el("div", "rad", knapp("Godkänn filmen", noter.length ? "" : "main", b => satt("godkand", b))))));
+      beslut === "godkand" ? "" : el("div", "rad", knapp("Godkänn filmen", noter.length ? "" : "main", () => forhandsvisa(i))))));
 }

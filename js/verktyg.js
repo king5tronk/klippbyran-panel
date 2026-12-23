@@ -15,38 +15,56 @@ function utlaggning(i) {
   if (ko) ut.append(el("p", "txt", igang() ? "Skickat. Datorn lägger in den i Buffer nu." : "Skickat. Datorn lägger in den i Buffer när den är på."));
   if (kan_ && (ko || plan?.status === "planerad")) { const s = knapp(stopp ? "Stoppas" : "Stoppa utläggningen", "", b => skicka({vad: "stoppa_ut", forslag: i.id}, b).then(ok => ok && om())); s.disabled = stopp; ut.append(el("div", "rad", s)); }
   else if (!ute.length && (!plan || plan.status === "fel")) {
-    if (!kan_) ut.append(el("p", "txt", "Den läggs ut genom Buffer på YouTube, Instagram och TikTok. Knappen dyker upp här när datorn är kopplad till Buffer."));
-    else {
-      const k = `ut${i.id}`, [l, f] = falt("input", "När ska den ut?", U(k) || falttid(nastatid()), x => U(k, x)); f.type = "datetime-local";
-      const skick = async (b, tid) => { if (!(tid > Date.now() - 6e4)) return visaFel(b, "Välj en tid som inte har varit."); b.disabled = true;
-        if (await andraPan("filmbeslut", {}, d => { d[i.id] = {beslut: "godkand", version: ver, tid: Date.now()}; return d; }, b) && await skicka({vad: "lagg_ut", forslag: i.id, version: ver, tid}, b)) { U(k, null); om(); rost("Skickat till datorn"); } else b.disabled = false; };
-      const nu = knapp("Lägg ut nu", "", b => { if (b.dataset.saker) return skick(b, Date.now()); b.dataset.saker = 1; b.textContent = "Tryck igen för att lägga ut nu"; });
-      ut.append(el("p", "txt", `Ett tryck godkänner version ${ver} och lägger ut den på YouTube, Instagram och TikTok. Kolla utkasten här under först.`), l, el("div", "rad", knapp("Godkänn och lägg ut", "main", b => skick(b, new Date(f.value).getTime())), nu), el("p", "sub", "Du kan stoppa den fram till tiden du valt."));
-    }
+    ut.append(el("p", "txt", kan_ ? "Se hur den blir på YouTube, Instagram och TikTok och välj när den ska ut." : "Utläggningen genom Buffer är inte igång än. Du kan se hur den blir redan nu."));
+    ut.append(el("div", "rad", knapp("Förhandsvisa och lägg ut", "main", () => forhandsvisa(i))));
   }
   return el("section", "", el("h2", "", "Utläggning"), ut, inlagg(i));
 }
 
 // --- Utkastet: så här kommer inlägget att se ut på varje plattform. Texterna skriver datorn i bygge.texter. ----------
+// Mobilen med filmen och texten så som plattformen visar dem
+function mobilbild(i, p) {
+  const x = i.bygge.texter[p], yt = p === "youtube", titel = yt ? utantaggar(x.titel) : "", text = utantaggar(x.text), tg = taggar(`${yt ? x.titel + " " : ""}${x.text}`), namn = (P?.konton || []).find(k => k.plattform === p)?.konto || P?.namn || "Kanalens namn";
+  const v = el("video"); v.playsInline = true; v.loop = true; v.preload = i.bygge.omslag ? "none" : "metadata"; if (i.bygge.film) signera(i.bygge.film).then(u => { v.src = u; }); if (i.bygge.omslag) signera(i.bygge.omslag).then(u => { v.poster = u; });
+  const spela = knapp("Spela", "spela", () => { v.paused ? v.play().catch(() => rost("Filmen kunde inte spelas")) : v.pause(); }); v.onplay = () => { spela.textContent = "Pausa"; }; v.onpause = () => { spela.textContent = "Spela"; };
+  const mer = el("p", "bildtext", yt ? titel : `${text} ${tg.join(" ")}`), kort_ = !yt && mer.textContent.length > 70, visa = knapp("mer", "vismer", () => { const o = mer.classList.toggle("oppen"); visa.textContent = o ? "mindre" : "mer"; visa.setAttribute("aria-expanded", o); }); visa.setAttribute("aria-expanded", "false");
+  const sida = el("div", "sidknappar", el("i"), el("i"), el("i")); sida.setAttribute("aria-hidden", "true");
+  const mobil = el("div", "mobil", v, spela, sida, el("div", "underrad", el("b", "", namn), mer, kort_ ? visa : "", yt && tg.length ? el("p", "tre", tg.slice(0, 3).join(" ")) : ""));
+  return mobil;
+}
+// Allt innan den läggs ut, på ett ställe: så blir inläggen, när ska de ut, och ett tryck som godkänner. Bara det trycket lägger ut något.
+function forhandsvisa(i) {
+  const ver = i.bygge?.version || 1, texter = i.bygge?.texter || {}, finns = Object.keys(PLATT).filter(p => texter[p]), kan_ = !!P?.kan?.includes("lagg_ut"), oklara = filmnoter(i).filter(n => !["svar", "klar"].includes(i.bygge.svar?.[n.id]?.status)).length;
+  const hinder = () => { const nu = I.get(i.id); return (nu?.bygge?.version || 1) !== ver ? "Det har kommit en ny version. Stäng och titta på den först." : filmko(nu, "lagg_ut") || nu.bygge.plan && nu.bygge.plan.status !== "fel" ? "Den är redan skickad." : ""; };
+  const godkann = b => andraPan("filmbeslut", {}, d => { d[i.id] = {beslut: "godkand", version: ver, tid: Date.now()}; return d; }, b);
+  const [l, f] = falt("input", "När ska den ut?", falttid(nastatid()), () => {}); f.type = "datetime-local";
+  const skick = async (b, tid) => { const h = hinder(); if (h) return visaFel(b, h); if (!(tid > Date.now() - 6e4)) return visaFel(b, "Välj en tid som inte har varit."); b.disabled = true;
+    if (await godkann(b) && await skicka({vad: "lagg_ut", forslag: i.id, version: ver, tid}, b)) { d.close(); om(); konfetti(); rost("Skickat till datorn"); } else b.disabled = false; };
+  const nu = knapp("Lägg ut nu", "", b => { if (b.dataset.saker) return skick(b, Date.now()); b.dataset.saker = 1; b.textContent = "Tryck igen för att lägga ut nu"; });
+  const bara = knapp("Bara godkänn, lägg ut senare", kan_ ? "text" : "main", async b => { if (await godkann(b)) { d.close(); om(); rost("Filmen är godkänd"); } });
+  const d = dialog("Så här blir inläggen", el("div", "platta",
+    finns.length ? el("div", "trekort", finns.map(p => el("div", "platta", el("h3", "", PLATT[p]), mobilbild(i, p), el("details", "", el("summary", "", "Hela texten"), p === "youtube" ? el("p", "txt", el("b", "", texter[p].titel)) : "", el("p", "txt anteckning", texter[p].text))))) : el("p", "anm", "Texterna är inte skrivna än, så den kan inte läggas ut."),
+    oklara ? el("p", "anm obs", `${oklara} ${oklara === 1 ? "kommentar är inte åtgärdad" : "kommentarer är inte åtgärdade"} än. Lägger du ut nu kommer ändringen inte med.`) : "",
+    kan_ && finns.length ? l : "", kan_ ? "" : el("p", "txt", "Utläggningen genom Buffer är inte igång än. Godkänner du nu sparas det, och du väljer tid här när den är igång."),
+    el("div", "rad", kan_ && finns.length ? knapp("Godkänn och lägg ut", "main", b => skick(b, new Date(f.value).getTime())) : "", kan_ && finns.length ? nu : "", bara),
+    kan_ && finns.length ? el("p", "sub", `Version ${ver} läggs ut på ${finns.map(p => PLATT[p]).join(", ")}. Du kan stoppa den fram till tiden du valt.`) : ""));
+  d.classList.add("bred");
+}
 const MAXTAGGAR = 5;                                       // Instagram och TikTok tar högst fem, och vi håller samma gräns på YouTube
 const taggar = t => [...new Set((t || "").match(/#[\p{L}\p{N}_]+/gu) || [])];
 const utantaggar = t => (t || "").replace(/#[\p{L}\p{N}_]+/gu, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 function inlagg(i) {
   const texter = i.bygge?.texter || {}, finns = Object.keys(PLATT).filter(p => texter[p]);
   if (!finns.length) return el("div", "box", el("h3", "", "Så här blir inlägget"), el("p", "sub", "Titel, beskrivning och hashtags är inte skrivna än. De dyker upp här när datorn har skrivit dem."));
-  const p = finns.includes(vy.utkast) ? vy.utkast : finns[0], x = texter[p], yt = p === "youtube", titel = yt ? utantaggar(x.titel) : "", text = utantaggar(x.text), tg = taggar(`${yt ? x.titel + " " : ""}${x.text}`), namn = P?.namn || "Kanalens namn";
-  const v = el("video"); v.playsInline = true; v.loop = true; v.preload = i.bygge.omslag ? "none" : "metadata"; if (i.bygge.film) signera(i.bygge.film).then(u => { v.src = u; }); if (i.bygge.omslag) signera(i.bygge.omslag).then(u => { v.poster = u; });
-  const spela = knapp("Spela", "spela", () => { v.paused ? v.play().catch(() => rost("Filmen kunde inte spelas")) : v.pause(); }); v.onplay = () => { spela.textContent = "Pausa"; }; v.onpause = () => { spela.textContent = "Spela"; };
-  const mer = el("p", "bildtext", yt ? titel : `${text} ${tg.join(" ")}`), kort_ = !yt && mer.textContent.length > 70, visa = knapp("mer", "vismer", () => { const o = mer.classList.toggle("oppen"); visa.textContent = o ? "mindre" : "mer"; visa.setAttribute("aria-expanded", o); }); visa.setAttribute("aria-expanded", "false");
-  const sida = el("div", "sidknappar", el("i"), el("i"), el("i")); sida.setAttribute("aria-hidden", "true");
-  const mobil = el("div", "mobil", v, spela, sida, el("div", "underrad", el("b", "", namn), mer, kort_ ? visa : "", yt && tg.length ? el("p", "tre", tg.slice(0, 3).join(" ")) : ""));
+  const p = finns.includes(vy.utkast) ? vy.utkast : finns[0], x = texter[p], yt = p === "youtube", titel = yt ? utantaggar(x.titel) : "", text = utantaggar(x.text), tg = taggar(`${yt ? x.titel + " " : ""}${x.text}`);
+  const mobil = mobilbild(i, p);
   const rad = (rub, varde, under, fel) => el("div", "utrad", el("h4", "", rub), varde, under ? el("p", fel ? "anm" : "sub", under) : "");
   const forManga = tg.length > MAXTAGGAR, langd = (yt ? x.titel : x.text).length, tak = yt ? 100 : p === "instagram" ? 2200 : 4000;
   return el("div", "box", el("h3", "", "Så här blir inlägget"), piller(finns.map(q => [q, PLATT[q]]), p, q => { sattVy("utkast", q); om(); }, "Plattform"), el("div", "utkast", mobil, el("div", "platta",
     yt ? rad("Titel", el("p", "txt", el("b", "", x.titel)), `${langd} av högst ${tak} tecken`, langd > tak) : "",
     rad(yt ? "Beskrivning" : "Bildtext", el("p", "txt anteckning", text || "Tom"), yt ? "" : `${langd} av högst ${tal(tak)} tecken`, !yt && langd > tak),
     rad("Hashtags", el("div", "lampor", tg.map(t => el("span", "lamp", t))), tg.length ? `${tg.length} av högst ${MAXTAGGAR}` + (forManga ? ". För många, datorn måste korta ner dem." : yt ? ". YouTube visar högst tre vid titeln och väljer själv vilka." : "") : "Inga hashtags", forManga),
-    el("p", "sub", "Ungefär så här. Apparna flyttar runt knapparna ibland. Vill du ändra texten, skriv till Claude i chatten."))));
+    el("p", "sub", "Ungefär så här. Apparna flyttar runt knapparna ibland. Vill du ändra texten, skriv en kommentar på filmen."))));
 }
 
 // --- Manuskollen: räknar på manuset och säger vad som ser konstigt ut ---------------------------------------------------
