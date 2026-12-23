@@ -39,8 +39,8 @@ function sidVideor(_, m) {
 // --- en video --------------------------------------------------------------------------------------------
 function sidVideo(id) {
   const v = V.get(Number(id));
-  if (!v) return el("section", "", lank("#videor", "", "‹ Videor"), el("div", "box", el("p", "sub", hamtat ? "Videon finns inte." : "Hämtar.")));
-  const topp = el("section", "", lank("#videor", "", "‹ Videor"), el("h2", "", v.titel), el("div", "rad", lampa(v), v.sekunder ? el("span", "sub", `${v.scener.length} scener, ${Math.round(v.sekunder)} s`) : ""), stegrad(v));
+  if (!v) return el("section", "", lank("#videor", "tillbaka", "‹ Videor"), el("div", "box", el("p", "sub", hamtat ? "Videon finns inte." : "Hämtar.")));
+  const topp = el("section", "", lank("#videor", "tillbaka", "‹ Videor"), el("h2", "", v.titel), el("div", "rad", lampa(v), v.sekunder ? el("span", "sub", `${v.scener.length} scener, ${Math.round(v.sekunder)} s`) : ""), stegrad(v));
   const ut = [topp];
   if (v.fel) { const b = knapp("Försök igen", "main", b => skicka({vad: "forsok_igen", video: v.id}, b)); b.disabled = videoKo(v.id).length > 0;
     topp.append(el("div", "not fel", el("b", "", `${NAMN(v.agent)} stannade`), el("span", "txt", v.fel), el("div", "rad", b))); }

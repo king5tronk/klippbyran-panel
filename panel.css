@@ -165,3 +165,4 @@ section>h2:not(:first-child),section>section{margin-top:12px}
 @media(max-width:599px){header{gap:8px}h1{font-size:26px;overflow-wrap:anywhere}.brand{gap:8px}.brand .fig{width:30px;height:30px;flex:none}.verktyg{gap:4px;flex:none}}
 .stapel .r b{flex:none}
 @media(max-width:400px){.plats b{font-size:10.5px;letter-spacing:-.2px}.labb{gap:18px 4px;padding-inline:8px}}
+.not,.logg{overflow-wrap:anywhere}.tillbaka{display:inline-flex;align-items:center;min-height:44px}th button{min-width:44px;justify-content:flex-start}th.t button{justify-content:flex-end}.logg details summary{min-height:36px;font-size:14px}

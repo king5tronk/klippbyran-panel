@@ -21,7 +21,7 @@ function rapport(s) {
   const r = s.rapport || {}, a = r.analys || {}, k = el("div", "box", el("h3", "", r.namn ? `${r.namn} på ${r.plattform === "youtube" ? "YouTube" : "Instagram"}` : s.lank));
   if (s.status === "väntar") k.append(el("p", "sub", "Väntar på sin tur."));
   if (s.status === "spanar") k.append(el("p", "", el("span", "lamp jobbar", "Läser kontot")));
-  if (s.status === "fel") k.append(el("div", "not fel", s.fel));
+  if (s.status === "fel") k.append(el("div", "not fel", feltext(s.fel || "Okänt fel")));
   if (s.status === "klar") {
     k.append(el("p", "sub", [r.foljare ? `${tal(r.foljare)} följare` : "", r.antal ? `${r.antal} videor lästa` : "", `${r.last_kommentarer} kommentarer hittade`, r.till_ai < r.last_kommentarer ? `${r.till_ai} lästa av AI` : "", r.datum].filter(Boolean).join(" · ")));
     if (r.obs) k.append(el("p", "anm obs", r.obs));

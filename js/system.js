@@ -22,7 +22,8 @@ function system() {
   $("sida").className = "tva"; return [v1, v2];
 }
 
-const NYTT = [["23 december 2026, omgång 3", [
+const NYTT = [["23 december 2026, omgång 4 och 5", [["Rättat", ["Direktkontakten fungerar även när du redan är inloggad", "Fel visas i klartext, med hela svaret bakom en rad", "Större tryckytor i mobilen", "Långa namn och fel får plats i små mobiler", "Tydligare tid när du ber om nya idéer"]]]],
+["23 december 2026, omgång 3", [
   ["Videor och kalender", ["Galleri över allt som ligger ute, med bilder från YouTube", "Samma video på flera plattformar läggs ihop", "Visningar om dagen sedan upplagd", "Fördela valda idéer i kalendern med ett tryck", "Högtidsvideor läggs dagen före", "Dra en plan till en annan dag"]],
   ["Framsteg och manus", ["Halvåret i rutor, en per dag", "Antal veckor i rad med ny video", "Besked när en ny trofé är tagen", "Hör skyltarna läsas upp i Provspela"]]]],
 ["23 december 2026, omgång 2", [

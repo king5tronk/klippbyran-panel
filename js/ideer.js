@@ -122,8 +122,8 @@ function nyIde(mall) {
 }
 const etiketter = t => [...new Set(t.split(",").map(x => x.trim().replace(/^#/, "").toLowerCase().slice(0, 24)).filter(Boolean))].slice(0, 12);
 function beOmIdeer() {
-  let te = "alltid", n = "3"; const b = knapp("Skicka till Manusförfattaren", "main", async b => { if (await skicka({vad: "nya_ideer", tema: te, antal: Number(n)}, b)) { d.close(); rost("Skickat. Idéerna dyker upp här när de är klara."); } });
-  const d = dialog("Be om nya idéer", el("div", "platta", el("p", "txt", "Manusförfattaren på datorn skriver nya idéer med manus och jämför med allt som redan finns, även det du kastat. Det tar några minuter och drar av din Claude-prenumeration."), el("div", "falt2", valj("Tema", [["alltid", "Funkar alltid"], ["jul", "Jul"], ["nyår", "Nyår"], ["blandat", "Blandat"]], te, x => { te = x; }), valj("Antal", ["1", "2", "3", "5"].map(x => [x, x]), n, x => { n = x; })), el("div", "rad", b)));
+  let te = "alltid", n = "1"; const b = knapp("Skicka till Manusförfattaren", "main", async b => { if (await skicka({vad: "nya_ideer", tema: te, antal: Number(n)}, b)) { d.close(); rost("Skickat. Idéerna dyker upp här när de är klara."); } });
+  const d = dialog("Be om nya idéer", el("div", "platta", el("p", "txt", "Manusförfattaren på datorn skriver nya idéer med manus och jämför med allt som redan finns, även det du kastat. Varje idé tar ungefär 5 till 10 minuter, för källorna söks fram och fakta granskas. Det drar av din Claude-prenumeration."), el("div", "falt2", valj("Tema", [["alltid", "Funkar alltid"], ["jul", "Jul"], ["nyår", "Nyår"], ["blandat", "Blandat"]], te, x => { te = x; }), valj("Antal", ["1", "2", "3", "5"].map(x => [x, x]), n, x => { n = x; })), el("div", "rad", b)));
 }
 
 // Snabbval: en idé i taget. Svep eller tryck.
@@ -142,8 +142,8 @@ function snabbval() {
 // Jämför två eller tre idéer sida vid sida
 function jamfor(ids) {
   const l = (ids || "").split("-").map(x => I.get(Number(x))).filter(Boolean);
-  if (l.length < 2) return el("section", "", lank("#ideer", "", "‹ Idéer"), tomt("Markera två eller tre idéer och tryck Jämför."));
-  return el("section", "", lank("#ideer", "", "‹ Idéer"), el("h2", "", "Jämför"), el("div", "jamfor", l.map(i => el("div", "box", el("h3", "", i.titel), el("p", "sub", i.sv || ""), el("div", "lampor", lampor(i)), i.krok ? el("p", "txt", el("b", "", "Krok: "), i.krok) : "", i.varfor ? el("p", "txt", el("b", "", "För: "), i.varfor) : "", i.risk ? el("p", "txt", el("b", "", "Emot: "), i.risk) : "",
+  if (l.length < 2) return el("section", "", lank("#ideer", "tillbaka", "‹ Idéer"), tomt("Markera två eller tre idéer och tryck Jämför."));
+  return el("section", "", lank("#ideer", "tillbaka", "‹ Idéer"), el("h2", "", "Jämför"), el("div", "jamfor", l.map(i => el("div", "box", el("h3", "", i.titel), el("p", "sub", i.sv || ""), el("div", "lampor", lampor(i)), i.krok ? el("p", "txt", el("b", "", "Krok: "), i.krok) : "", i.varfor ? el("p", "txt", el("b", "", "För: "), i.varfor) : "", i.risk ? el("p", "txt", el("b", "", "Emot: "), i.risk) : "",
     i.underlag?.length ? el("ul", "", i.underlag.map(kalla)) : "", el("p", "sub", [i.sekunder ? `${i.sekunder} s` : "", i.scener?.length ? `${i.scener.length} scener` : "inget manus", i.kvar?.length ? `${i.kvar.length} saker att kolla` : ""].filter(Boolean).join(", ")), el("div", "knappar", lank("#ide/" + i.id, "btn", "Läs"), i.beslut === "vald" ? "" : knapp("Välj", "main", b => besluta(i, "vald", b)), i.kastad ? "" : knapp("Kasta", "fara", () => andraIde(i.id, {kastad: new Date().toISOString()})))))));
 }
 
@@ -158,7 +158,7 @@ function checklista(nyckel, rader, rubrik) {
   return el("div", "box", el("div", "rad", el("h3", "", rubrik), el("span", "lamp" + (n === rader.length ? " jobbar" : ""), `${n} av ${rader.length}`)), el("div", "", rader.map(r => { const k = el("input"); k.type = "checkbox"; k.checked = klara.has(r); k.addEventListener("change", () => andraPan("checklista", {}, d => { const s = new Set(d[nyckel] || []); k.checked ? s.add(r) : s.delete(r); d[nyckel] = [...s]; return d; })); return el("label", "kryss" + (k.checked ? " klar" : ""), k, el("span", "txt", r)); })));
 }
 function sidIde(id) {
-  const i = I.get(Number(id)), bak = lank("#ideer", "", "‹ Idéer");
+  const i = I.get(Number(id)), bak = lank("#ideer", "tillbaka", "‹ Idéer");
   if (!i) return el("section", "", bak, el("div", "box", el("p", "sub", hamtat ? "Idén finns inte." : "Hämtar.")));
   const st = knapp("", "stj", () => andraIde(i.id, {stjarna: !i.stjarna})); st.append(ikon("stjarna")); st.setAttribute("aria-pressed", !!i.stjarna); st.setAttribute("aria-label", "Stjärnmärk");
   const koll = el("div", "platta"); titelkoll(koll, i.titel, i.id);
