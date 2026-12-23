@@ -7,15 +7,18 @@ const utelankar = id => Object.entries(I.get(Number(id))?.bygge?.ute || {}).filt
 function nastatid() { const d = new Date(); d.setHours(18, 0, 0, 0); if (d - Date.now() < 18e5) d.setDate(d.getDate() + 1); return d; }
 const falttid = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 const klockslag = ms => new Date(ms).toLocaleString("sv-SE", {weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"});
+// Biologi och if har var sin kanal med egna konton och eget Buffer. Saknas uppgiften är det biologi.
+const ideKanal = i => P?.kanaler?.[i.kanal || "biologi"] || (i.kanal && i.kanal !== "biologi" ? {namn: "If-videorna", konton: [], buffer: false, saknas: "Kanalens konton är inte kopplade än.", bufferschema: null} : {namn: P?.namn, konton: P?.konton || [], buffer: true, saknas: null, bufferschema: P?.bufferschema});
+const kanLaggaUt = i => !!P?.kan?.includes("lagg_ut") && !!ideKanal(i).buffer;
 const LAGE = {planerad: "Planerad", laggs_ut: "Läggs ut nu", klar: "Ute", fel: "Fel"};
 function utlaggning(i) {
-  const ute = utelankar(i.id), plan = i.bygge?.plan, kan_ = !!P?.kan?.includes("lagg_ut"), ko = filmko(i, "lagg_ut"), stopp = filmko(i, "stoppa_ut"), ver = i.bygge?.version || 1, ut = el("div", "box");
+  const ute = utelankar(i.id), plan = i.bygge?.plan, kan_ = kanLaggaUt(i), ko = filmko(i, "lagg_ut"), stopp = filmko(i, "stoppa_ut"), ver = i.bygge?.version || 1, ut = el("div", "box");
   if (ute.length) ut.append(el("p", "txt", "Den här ligger ute."), el("div", "rad", ute.map(([p, url]) => { const a = lank(url, "btn", `Se på ${PLATT[p]}`); a.target = "_blank"; a.rel = "noopener"; return a; })));
   if (plan && !ko) ut.append(el("p", "txt", plan.status === "planerad" ? plan.tid ? `Läggs ut ${klockslag(plan.tid)}.` : "Ligger i Buffers kö." : plan.text || LAGE[plan.status] || ""), el("ul", "", Object.entries(plan.plattformar || {}).filter(([p]) => PLATT[p]).map(([p, x]) => el("li", x.status === "fel" ? "anm" : "txt", `${PLATT[p]}: ${LAGE[x.status] || x.status}${x.tid && x.status === "planerad" ? " " + klockslag(x.tid) : ""}${x.text ? ". " + x.text : ""}`))));
   if (ko) ut.append(el("p", "txt", igang() ? "Skickat. Datorn lägger in den i Buffer nu." : "Skickat. Datorn lägger in den i Buffer när den är på."));
   if (kan_ && (ko || plan?.status === "planerad")) { const s = knapp(stopp ? "Stoppas" : "Stoppa utläggningen", "", b => skicka({vad: "stoppa_ut", forslag: i.id}, b).then(ok => ok && om())); s.disabled = stopp; ut.append(el("div", "rad", s)); }
   else if (!ute.length && (!plan || plan.status === "fel")) {
-    ut.append(el("p", "txt", kan_ ? "Se hur den blir på YouTube, Instagram och TikTok och välj när den ska ut." : "Utläggningen genom Buffer är inte igång än. Du kan se hur den blir redan nu."));
+    ut.append(el("p", "txt", kan_ ? "Se hur den blir på YouTube, Instagram och TikTok och välj när den ska ut." : `${ideKanal(i).saknas || "Utläggningen genom Buffer är inte igång än."} Du kan se hur den blir redan nu.`));
     ut.append(el("div", "rad", knapp("Förhandsvisa och lägg ut", "main", () => forhandsvisa(i))));
   }
   return el("section", "", el("h2", "", "Utläggning"), ut, inlagg(i));
@@ -24,7 +27,7 @@ function utlaggning(i) {
 // --- Utkastet: så här kommer inlägget att se ut på varje plattform. Texterna skriver datorn i bygge.texter. ----------
 // Mobilen med filmen och texten så som plattformen visar dem
 function mobilbild(i, p) {
-  const x = i.bygge.texter[p], yt = p === "youtube", titel = yt ? utantaggar(x.titel) : "", text = utantaggar(x.text), tg = taggar(`${yt ? x.titel + " " : ""}${x.text}`), namn = (P?.konton || []).find(k => k.plattform === p)?.konto || P?.namn || "Kanalens namn";
+  const x = i.bygge.texter[p], yt = p === "youtube", titel = yt ? utantaggar(x.titel) : "", text = utantaggar(x.text), tg = taggar(`${yt ? x.titel + " " : ""}${x.text}`), namn = ideKanal(i).konton.find(k => k.plattform === p)?.konto || ideKanal(i).namn || "Kanalens namn";
   const v = el("video"); v.playsInline = true; v.loop = true; v.preload = i.bygge.omslag ? "none" : "metadata"; if (i.bygge.film) signera(i.bygge.film).then(u => { v.src = u; }); if (i.bygge.omslag) signera(i.bygge.omslag).then(u => { v.poster = u; });
   const spela = knapp("Spela", "spela", () => { v.paused ? v.play().catch(() => rost("Filmen kunde inte spelas")) : v.pause(); }); v.onplay = () => { spela.textContent = "Pausa"; }; v.onpause = () => { spela.textContent = "Spela"; };
   const mer = el("p", "bildtext", yt ? titel : `${text} ${tg.join(" ")}`), kort_ = !yt && mer.textContent.length > 70, visa = knapp("mer", "vismer", () => { const o = mer.classList.toggle("oppen"); visa.textContent = o ? "mindre" : "mer"; visa.setAttribute("aria-expanded", o); }); visa.setAttribute("aria-expanded", "false");
@@ -36,8 +39,8 @@ function mobilbild(i, p) {
 const omslagsrad = (i, p) => { const ms = i.bygge.omslagsruta?.[p]; return p === "youtube" ? "YouTube väljer omslaget själv, så det kan bli en annan bild." : ms != null ? `Bilden ovan blir omslaget, från ${tal(Math.round(ms / 100) / 10)} s in i filmen.` : "Omslaget är inte valt än."; };
 // Allt innan den läggs ut, på ett ställe: så blir inläggen, när ska de ut, och ett tryck som godkänner. Bara det trycket lägger ut något.
 function forhandsvisa(i) {
-  const ver = i.bygge?.version || 1, texter = i.bygge?.texter || {}, finns = Object.keys(PLATT).filter(p => texter[p]), kan_ = !!P?.kan?.includes("lagg_ut"), oklara = filmnoter(i).filter(n => !["svar", "klar"].includes(i.bygge.svar?.[n.id]?.status)).length;
-  const iko = !!P?.kan?.includes("lagg_ut_ko"), nasta = Object.entries(P?.bufferschema || {}).filter(([p, x]) => PLATT[p] && x?.nasta);
+  const ver = i.bygge?.version || 1, texter = i.bygge?.texter || {}, finns = Object.keys(PLATT).filter(p => texter[p]), kan_ = kanLaggaUt(i), oklara = filmnoter(i).filter(n => !["svar", "klar"].includes(i.bygge.svar?.[n.id]?.status)).length;
+  const iko = !!P?.kan?.includes("lagg_ut_ko"), nasta = Object.entries(ideKanal(i).bufferschema || {}).filter(([p, x]) => PLATT[p] && x?.nasta);
   const hinder = () => { const nu = I.get(i.id); return (nu?.bygge?.version || 1) !== ver ? "Det har kommit en ny version. Stäng och titta på den först." : filmko(nu, "lagg_ut") || nu.bygge.plan && nu.bygge.plan.status !== "fel" ? "Den är redan skickad." : ""; };
   const godkann = b => andraPan("filmbeslut", {}, d => { d[i.id] = {beslut: "godkand", version: ver, tid: Date.now()}; return d; }, b);
   const [l, f] = falt("input", "När ska den ut?", falttid(nastatid()), () => {}); f.type = "datetime-local";
@@ -48,7 +51,7 @@ function forhandsvisa(i) {
   const d = dialog("Så här blir inläggen", el("div", "platta",
     finns.length ? el("div", "trekort", finns.map(p => el("div", "platta", el("h3", "", PLATT[p]), mobilbild(i, p), el("p", "sub", omslagsrad(i, p)), el("details", "", el("summary", "", "Hela texten"), p === "youtube" ? el("p", "txt", el("b", "", texter[p].titel)) : "", el("p", "txt anteckning", texter[p].text))))) : el("p", "anm", "Texterna är inte skrivna än, så den kan inte läggas ut."),
     oklara ? el("p", "anm obs", `${oklara} ${oklara === 1 ? "kommentar är inte åtgärdad" : "kommentarer är inte åtgärdade"} än. Lägger du ut nu kommer ändringen inte med.`) : "",
-    kan_ && finns.length && !iko ? l : "", kan_ ? "" : el("p", "txt", "Utläggningen genom Buffer är inte igång än. Godkänner du nu sparas det, och du väljer tid här när den är igång."),
+    kan_ && finns.length && !iko ? l : "", kan_ ? "" : el("p", "txt", `${ideKanal(i).saknas || "Utläggningen genom Buffer är inte igång än."} Godkänner du nu sparas det, och du väljer tid här när den är igång.`),
     el("div", "rad", kan_ && finns.length ? knapp("Godkänn och lägg ut", "main", b => skick(b, iko ? null : new Date(f.value).getTime())) : "", kan_ && finns.length && !iko ? nu : "", bara),
     kan_ && finns.length && iko ? el("p", "txt", nasta.length ? `Buffer lägger ut den på nästa lediga tid: ${nasta.map(([p, x]) => `${PLATT[p]} ${klockslag(x.nasta)}`).join(", ")}.` : "Buffer lägger ut den på nästa lediga tid i ditt schema.", nasta.length > 1 ? " Dagarna kan skilja sig mellan apparna." : "") : "",
     kan_ && finns.length && iko ? el("details", "", el("summary", "", "Välj en egen tid i stället"), el("div", "platta", l, el("div", "rad", knapp("Lägg ut den tiden", "", b => skick(b, new Date(f.value).getTime())), nu))) : "",
@@ -76,7 +79,7 @@ function inlagg(i) {
 function manuskoll(i) {
   const s = i.scener || []; if (!s.length) return "";
   const bra = [], obs = [], ord_ = t => (t || "").split(/\s+/).filter(o => /[a-z0-9]/i.test(o)).length;
-  const snabba = s.filter(x => ord_(x.text) / Math.max(0.1, x.till - x.fran) > 3); snabba.length ? obs.push(...snabba.map(x => `Skylten vid ${tid(x.fran)} har ${ord_(x.text)} ord på ${tal(Math.round((x.till - x.fran) * 10) / 10)} s. Den kan bli svår att hinna läsa.`)) : bra.push("Alla skyltar hinner läsas, högst tre ord i sekunden.");
+  const snabba = s.filter(x => ord_(x.text) / Math.max(0.1, x.till - x.fran) > (i.berattare ? 4.6 : 3)); snabba.length ? obs.push(...snabba.map(x => `Skylten vid ${tid(x.fran)} har ${ord_(x.text)} ord på ${tal(Math.round((x.till - x.fran) * 10) / 10)} s. Den kan bli svår att hinna läsa.`)) : bra.push(i.berattare ? "Rösten hinner med, högst fyra till fem ord i sekunden." : "Alla skyltar hinner läsas, högst tre ord i sekunden.");
   const glapp = s.slice(1).filter((x, n) => Math.abs(x.fran - s[n].till) > 0.3); glapp.length ? obs.push(...glapp.map(x => `Det är ett hopp i tiden före ${tid(x.fran)}.`)) : bra.push("Scenerna hänger ihop utan glapp.");
   ord_(s[0].text) ? bra.push("Det finns text redan i första scenen.") : obs.push("Första scenen har ingen text.");
   const slut = s.at(-1).till; Math.abs(slut - i.sekunder) > 1 ? obs.push(`Scenerna slutar vid ${tid(slut)}, men videon ska vara ${i.sekunder} s.`) : bra.push(`Scenerna fyller hela videon, ${i.sekunder} s.`);

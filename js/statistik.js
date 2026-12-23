@@ -3,8 +3,10 @@
 // Bara riktiga siffror visas. Saknas de står det, och inget räknas som noll.
 const DYGN = 864e5;
 const handskrivna = () => pan("siffror", []).map(s => ({...s, t: Date.parse(s.datum + "T" + (s.tid || "12:00")), video: "", hand: true}));
+// Alla kanalers konton som finns på riktigt. If-kanalens kommer med när de är kopplade.
+const allakonton = () => { const l = P?.kanaler ? Object.values(P.kanaler).flatMap(k => k.konton || []) : P?.konton || []; return l.filter(k => k.konto); };
 // Bara de konton som är anslutna i Buffer räknas. Andra konton i byrån mäts, men visas inte här.
-const pixelkonton = () => P?.konton?.length ? new Set(P.konton.map(k => k.plattform + "|" + k.konto)) : null;
+const pixelkonton = () => allakonton().length ? new Set(allakonton().map(k => k.plattform + "|" + k.konto)) : null;
 const mina = m => { const k = pixelkonton(); return !k || m.hand || k.has(m.plattform + "|" + m.konto); };
 const matningar = () => [...MATT, ...handskrivna()].filter(mina).sort((a, b) => a.t - b.t);
 // Ett kontos eller en videos mätningar i tidsordning
@@ -33,7 +35,7 @@ function statistik() {
   const ut = [el("section", "", el("h2", "", "Statistik"), el("div", "rutor", ruta(null, st.visningar == null ? "–" : tal(st.visningar), "Visningar totalt", st.nya7 != null ? `+${kort(st.nya7)} på 7 dagar` : ""), ruta(null, st.foljare == null ? "–" : tal(st.foljare), "Följare", st.foljare7 != null ? `${st.foljare7 >= 0 ? "+" : ""}${tal(st.foljare7)} på 7 dagar` : ""),
     ruta(null, st.gilla == null ? "–" : tal(st.gilla), "Gilla", st.gilla != null && st.visningar ? `${tal(Math.round(st.gilla / st.visningar * 1000) / 10)} per 100 visningar` : ""), ruta(null, st.kommentarer == null ? "–" : tal(st.kommentarer), "Kommentarer", st.kommentarer != null && st.visningar ? `${tal(Math.round(st.kommentarer / st.visningar * 10000) / 10)} per 1 000 visningar` : "")))];
   const utan = Object.keys(PLATT).filter(p => MATT.some(m => m.plattform === p && mina(m)) && !matningar().some(m => m.plattform === p && m.visningar != null)); if (utan.length) ut[0].append(el("p", "sub txt", `${utan.map(p => PLATT[p]).join(" och ")} lämnar inte ut visningar till panelen än, så de är inte med i summan. Du kan skriva in dem själv längst ner.`));
-  for (const [k, f] of Object.entries(matfel).filter(([k]) => !P?.konton?.length || P.konton.some(x => k.includes(x.konto)))) ut[0].append(el("p", "anm", `${k} gick inte att mäta senast: ${felsvar(String(f))}`));
+  for (const [k, f] of Object.entries(matfel).filter(([k]) => !allakonton().length || allakonton().some(x => k.includes(x.konto)))) ut[0].append(el("p", "anm", `${k} gick inte att mäta senast: ${felsvar(String(f))}`));
   if (!matningar().length) ut[0].append(el("div", "not", el("b", "", "Inga siffror än"), el("span", "txt", "Datorn mäter visningar och följare varje timme när kontona är kopplade och videor ligger ute. Siffror som plattformen inte lämnar ut kan du skriva in själv längst ner. Tills dess visas ett streck, aldrig en påhittad siffra.")));
   else {
     ut[0].append(piller([["1", "Dygn"], ["7", "7 dagar"], ["30", "30 dagar"], ["90", "90 dagar"], ["allt", "Allt"]], per, x => { sattVy("statTid", x); om(); }, "Tid"));
@@ -51,7 +53,7 @@ function statistik() {
   // Jämför hur snabbt videor växer, räknat från första mätningen
     const vax = rader.filter(r => r.alla.filter(m => m.visningar != null).length > 2).sort((a, b) => b.sista.t - a.sista.t).slice(0, 3); if (vax.length > 1) ut.push(el("section", "", el("h2", "", "Starten för de tre senaste"), el("p", "sub", "Visningar under de första 48 timmarna efter första mätningen."), el("div", "box", staplar(vax.map(r => { const t0 = r.alla[0].t, s = r.alla.filter(m => m.t <= t0 + 2 * DYGN && m.visningar != null).at(-1); return {namn: `${r.titel || r.url} (${hur((s.t - t0) / 1000)})`, v: s.visningar}; }))))); }
   // Konton
-  const kon = new Map(); for (const m of matningar()) if (!m.video) kon.set(m.plattform + "|" + m.konto, {...kon.get(m.plattform + "|" + m.konto), ...Object.fromEntries(Object.entries(m).filter(([, v]) => v != null))}); for (const k of P?.konton || []) if (!kon.has(k.plattform + "|" + k.konto)) kon.set(k.plattform + "|" + k.konto, k);
+  const kon = new Map(); for (const m of matningar()) if (!m.video) kon.set(m.plattform + "|" + m.konto, {...kon.get(m.plattform + "|" + m.konto), ...Object.fromEntries(Object.entries(m).filter(([, v]) => v != null))}); for (const k of allakonton()) if (!kon.has(k.plattform + "|" + k.konto)) kon.set(k.plattform + "|" + k.konto, k);
   ut.push(el("section", "", el("h2", "", "Konton"), kon.size ? el("div", "rutor", [...kon.values()].map(k => ruta(null, k.foljare == null ? "–" : kort(k.foljare), `${PLATT[k.plattform] || k.plattform}, ${k.konto}`, [k.visningar != null ? `${kort(k.visningar)} visningar` : k.kopplad === false ? "Inte kopplat än" : "Visningar saknas", k.t ? `${k.hand ? "Skrivet för hand" : "Mätt"} ${nar(k.t)}` : ""].filter(Boolean).join(". ")))) : tomt("Inga konton är kopplade till panelen än."), handsiffror()));
   return ut;
 }
