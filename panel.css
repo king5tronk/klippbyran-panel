@@ -166,3 +166,4 @@ section>h2:not(:first-child),section>section{margin-top:12px}
 .stapel .r b{flex:none}
 @media(max-width:400px){.plats b{font-size:10.5px;letter-spacing:-.2px}.labb{gap:18px 4px;padding-inline:8px}}
 .not,.logg{overflow-wrap:anywhere}.tillbaka{display:inline-flex;align-items:center;min-height:44px}th button{min-width:44px;justify-content:flex-start}th.t button{justify-content:flex-end}.logg details summary{min-height:36px;font-size:14px}
+.varme span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
