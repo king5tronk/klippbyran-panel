@@ -67,7 +67,7 @@ async function start() {
   const {data} = await sb.auth.getSession();
   jag = data.session?.user || null;
   $("login").hidden = !!jag; $("app").hidden = !jag; clearInterval(klocka);
-  if (jag) { minns(jag.id); rita(); await ladda(); lyssna(); klocka = setInterval(() => { if (!document.hidden && Date.now() - senasteSynk > (direkt ? 20000 : 4500)) ladda(); }, 5000); }
+  if (jag) { minns(jag.id); rita(); await ladda(); lyssna(); klocka = setInterval(() => { if (!document.hidden && Date.now() - senasteSynk > (direkt && hort ? 20000 : 4500)) ladda(); }, 5000); }
 }
 $("login").addEventListener("submit", async e => {
   e.preventDefault(); $("loginFel").textContent = ""; $("loginBtn").disabled = true;
@@ -120,12 +120,14 @@ async function synkaMatt(nu) {            // historiken hämtas var femte minut,
   MATT = (data || []).map(m => ({...m, t: Date.parse(m.matt)})); mattHamtat = Date.now();
 }
 // Direktkontakt: molnet säger till när något ändras, så att sidan inte behöver fråga hela tiden
-let kanal = null, studs = null;
-function lyssna() {
+let kanal = null, studs = null, hort = false;      // hort: molnet har verkligen sagt till minst en gång
+sb.auth.onAuthStateChange?.((h, s) => { if (s?.access_token) sb.realtime?.setAuth(s.access_token); });
+async function lyssna() {
   if (kanal || !sb.channel) return;
+  const {data} = await sb.auth.getSession(); if (kanal || !data.session) return; if (data.session.access_token) sb.realtime?.setAuth(data.session.access_token);   // annars lyssnar vi utan att vara inloggade
   kanal = sb.channel("pixelstudion");
   for (const table of ["clip_status", "clip_events", "clip_videor", "clip_spaningar", "clip_forslag", "clip_panel", "clip_matningar"])
-    kanal.on("postgres_changes", {event: "*", schema: "public", table}, () => { if (table === "clip_matningar") mattHamtat = 0; clearTimeout(studs); studs = setTimeout(() => { if (!document.hidden || vy.notis) ladda(); }, 250); });
+    kanal.on("postgres_changes", {event: "*", schema: "public", table}, () => { hort = true; if (table === "clip_matningar") mattHamtat = 0; clearTimeout(studs); studs = setTimeout(() => { if (!document.hidden || vy.notis) ladda(); }, 250); });
   kanal.subscribe(s => { direkt = s === "SUBSCRIBED"; ritaLive(); });
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && jag) ladda(); });

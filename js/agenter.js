@@ -32,7 +32,7 @@ function sidAgenter() {
   const labb = el("div", "labb", alla.map(a => { const [cls, text] = agentlage(a), f = figur(AGENTER[a.id]?.[0] || "t_cell", 0); f.removeAttribute("style");
     return lank("#agent/" + a.id, "plats " + cls, cls ? el("span", "b", text) : "", f, el("b", "", a.namn), el("span", "s", cls === "jobbar" ? ["Arbetar, ", tickar(statusTid - (a.nu.sedan || 0) * 1000)] : cls === "vantar" ? `${a.ko.length} i kö` : cls === "fel" ? "Behöver hjälp" : "Vilar")); }));
   const aktiva = videor().filter(v => v.status !== "arkiverad"), flode = el("div", "band", FLODE.map(([namn, steg]) => { const h = aktiva.filter(v => steg.includes(v.status)); return el("div", h.some(dinTur) ? "du" : "", el("b", "", `${namn}${h.length ? ` (${h.length})` : ""}`), h.slice(0, 4).map(v => lank("#video/" + v.id, "", v.titel)), h.length ? "" : el("span", "sub", "Tomt")); }));
-  const ut = [el("section", "hel", el("div", "rad", el("h2", "", "Agenterna"), el("span", "lamp " + (direkt ? "jobbar" : ""), direkt ? "Direktkontakt" : "Uppdateras var femte sekund"), jobbar.length ? el("span", "lamp jobbar", `${jobbar.length} arbetar`) : "", spelknapp(), knapp("Helskärm", "", tv)), labb,
+  const ut = [el("section", "hel", el("div", "rad", el("h2", "", "Agenterna"), el("span", "lamp " + (direkt && hort ? "jobbar" : ""), direkt && hort ? "Direktkontakt" : "Uppdateras var femte sekund"), jobbar.length ? el("span", "lamp jobbar", `${jobbar.length} arbetar`) : "", spelknapp(), knapp("Helskärm", "", tv)), labb,
     el("h2", "", "Var videorna är"), flode)];
   const flod = LOGG.slice(0, 30), gammal = sedd; sedd = LOGG[0]?.id || sedd;
   const l = loggrader(flod, true); if (gammal) [...l.children].forEach((r, i) => { if (flod[i]?.id > gammal) r.classList.add("ny-rad"); });
