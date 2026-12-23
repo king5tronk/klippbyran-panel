@@ -123,7 +123,7 @@ function nyIde(mall) {
 const etiketter = t => [...new Set(t.split(",").map(x => x.trim().replace(/^#/, "").toLowerCase().slice(0, 24)).filter(Boolean))].slice(0, 12);
 function beOmIdeer() {
   let te = "alltid", n = "1"; const b = knapp("Skicka till Manusförfattaren", "main", async b => { if (await skicka({vad: "nya_ideer", tema: te, antal: Number(n)}, b)) { d.close(); rost("Skickat. Idéerna dyker upp här när de är klara."); } });
-  const d = dialog("Be om nya idéer", el("div", "platta", el("p", "txt", "Manusförfattaren på datorn skriver nya idéer med manus och jämför med allt som redan finns, även det du kastat. Varje idé tar ungefär 5 till 10 minuter, för källorna söks fram och fakta granskas. Det drar av din Claude-prenumeration."), el("div", "falt2", valj("Tema", [["alltid", "Funkar alltid"], ["jul", "Jul"], ["nyår", "Nyår"], ["blandat", "Blandat"]], te, x => { te = x; }), valj("Antal", ["1", "2", "3", "5"].map(x => [x, x]), n, x => { n = x; })), el("div", "rad", b)));
+  const d = dialog("Be om nya idéer", el("div", "platta", el("p", "txt", "Manusförfattaren på datorn skriver nya idéer med manus och jämför med allt som redan finns, även det du kastat. Varje idé tar ungefär 10 till 15 minuter, för källorna söks fram och fakta granskas. Det drar av din Claude-prenumeration."), el("div", "falt2", valj("Tema", [["alltid", "Funkar alltid"], ["jul", "Jul"], ["nyår", "Nyår"], ["blandat", "Blandat"]], te, x => { te = x; }), valj("Antal", ["1", "2", "3", "5"].map(x => [x, x]), n, x => { n = x; })), el("div", "rad", b)));
 }
 
 // Snabbval: en idé i taget. Svep eller tryck.
