@@ -72,7 +72,30 @@ function genvagar() {
 function verktyg() { $("sida").className = "tva"; return [el("section", "", namnlista()), el("section", "", titelbyggare(), genvagar(), kostnader())]; }
 
 // --- Framsteg: veckan och troféerna. Allt räknas på riktiga siffror. -----------------------------------------------------
-const uteantal = () => videor().filter(v => v.status === "publicerad").length + forslag().filter(i => utelankar(i.id).length).length;
+// Allt som ligger ute, samma titel på flera plattformar räknas en gång
+function utevideor() {
+  const g = new Map(), titelnyckel = t => sokbar(t).replace(/[^a-z0-9]+/g, " ").replace(/\b(19|20)\d\d\b/g, "").trim(), sista = new Map();
+  for (const m of MATT) if (m.video && mina(m)) sista.set(m.video, m);
+  const till = (titel, p, url, m, href) => { const k = titelnyckel(titel || url); const o = g.get(k) || {titel: titel || url, ute: null, l: []}; if (!o.l.some(x => x.url === url)) o.l.push({p, url, m}); const u = m?.data?.upplagd?.replace(/\+0000$/, "Z"); if (u && (!o.ute || Date.parse(u) < o.ute)) o.ute = Date.parse(u); o.href ||= href; g.set(k, o); };
+  for (const m of sista.values()) till(m.data?.titel, m.plattform, m.video, m);
+  for (const i of forslag()) for (const [p, url, t] of utelankar(i.id)) { till(i.titel, p, url, sista.get(url), "#ide/" + i.id); const o = g.get(titelnyckel(i.titel)); o.ute ||= t; }
+  for (const v of videor()) if (v.status === "publicerad") for (const [p, url] of Object.entries(v.lankar || {})) till(v.titel, p, url, sista.get(url), "#video/" + v.id);
+  return [...g.values()].sort((a, b) => (b.ute || 0) - (a.ute || 0));
+}
+const uteantal = () => utevideor().length;
+const ytbild = url => { const id = /(?:shorts\/|v=|youtu\.be\/)([\w-]{11})/.exec(url || "")?.[1]; return id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : null; };
+function galleri() {
+  const l = utevideor(); if (!l.length) return "";
+  return el("section", "", el("h2", "", `Ute på kanalerna (${l.length})`), el("div", "galleri", l.slice(0, 24).map(o => { const b = o.l.map(x => ytbild(x.url)).find(Boolean), im = el("img"); im.loading = "lazy"; im.alt = ""; if (b) im.src = b; const vis = o.l.filter(x => x.m?.visningar != null), sum = vis.reduce((s, x) => s + x.m.visningar, 0), dagar = o.ute ? Math.max(1, (Date.now() - o.ute) / DYGN) : null;
+    return el("div", "box", b ? im : el("div", "ingen", figur("rod_blodkropp", 56)), el("b", "txt", o.titel), el("p", "sub", [o.ute ? nar(o.ute) : "", vis.length ? `${tal(sum)} visningar` : "Visningar saknas", vis.length && dagar > 1 ? `${tal(Math.round(sum / dagar * 10) / 10)} om dagen` : ""].filter(Boolean).join(". ")), el("div", "lampor", o.l.map(x => { const a = lank(/^https:/.test(x.url) ? x.url : "#", "lamp", PLATT[x.p] + (x.m?.visningar != null ? ` ${kort(x.m.visningar)}` : "")); a.target = "_blank"; a.rel = "noopener"; return a; })), o.href ? lank(o.href, "", "Öppna") : ""); })));
+}
+// Ett år i rutor: en ruta per dag, mörkare ju fler som lades ut
+function arskarta() {
+  const n = new Map(); for (const o of utevideor()) if (o.ute) { const k = dagkey(o.ute); n.set(k, (n.get(k) || 0) + 1); } if (!n.size) return "";
+  const d = el("div", "ar"), i0 = new Date(); i0.setDate(i0.getDate() - 7 * 25 - (i0.getDay() + 6) % 7); for (let i = 0; ; i++) { const x = new Date(i0.getFullYear(), i0.getMonth(), i0.getDate() + i), k = dagkey(x); if (k > dagkey()) break; const v = n.get(k) || 0, r = el("i", v ? "v" + Math.min(3, v) : ""); d.append(medTips(r, `${dagtext(k)}: ${v ? `${v} upplagda` : "inget upplagt"}`)); }
+  let vecka = 0; for (let w = 0; ; w++) { const a = new Date(); a.setDate(a.getDate() - (a.getDay() + 6) % 7 - 7 * w); let har = false; for (let q = 0; q < 7; q++) if (n.has(dagkey(new Date(a.getFullYear(), a.getMonth(), a.getDate() + q)))) har = true; if (har) vecka++; else if (w) break; if (w > 200) break; }
+  return el("section", "", el("h2", "", "Upplagt det senaste halvåret"), el("div", "box", d, el("p", "sub", vecka ? `${vecka} ${vecka === 1 ? "vecka" : "veckor"} i rad med minst en ny video.` : "Ingen ny video den här eller förra veckan.")));
+}
 function veckan() {
   const nu = Date.now(), v = okning("visningar", nu - 7 * DYGN), v2 = okning("visningar", nu - 14 * DYGN), f = okning("foljare", nu - 7 * DYGN), handelser = LOGG.filter(e => Date.parse(e.at) > nu - 7 * DYGN);
   return {visningar: v, forra: v2 != null && v != null ? v2 - v : null, foljare: f, klara: handelser.filter(e => e.kind === "klar").length, fel: handelser.filter(e => e.kind === "fel").length, ute: forslag().filter(i => utelankar(i.id).some(x => x[2] > nu - 7 * DYGN)).length, valda: forslag().filter(i => i.beslut === "vald").length, helaLoggen: LOGG.length < 400 || Date.parse(LOGG.at(-1).at) < nu - 7 * DYGN};
@@ -86,9 +109,11 @@ function framsteg() {
   const w = veckan(), t = trofeer(), klara = t.filter(x => x.v >= x.m), nasta = t.filter(x => x.v < x.m && !x.saknas).sort((a, b) => b.v / b.m - a.v / a.m).slice(0, 3), pil = w.forra != null ? (w.visningar >= w.forra ? "mer" : "mindre") + ` än veckan innan (${tal(w.forra)})` : "Veckan innan går inte att räkna än";
   const text = () => [`Veckan till ${dagtext(dagkey())}`, `Nya visningar: ${w.visningar == null ? "ingen mätning" : tal(w.visningar)}`, `Nya följare: ${w.foljare == null ? "ingen mätning" : tal(w.foljare)}`, `Videor upplagda: ${w.ute}`, `Klara jobb: ${w.klara}, fel: ${w.fel}`].join("\n");
   return [el("section", "", el("h2", "", "Senaste sju dagarna"), el("div", "rutor", ruta("#statistik", w.visningar == null ? "–" : tal(w.visningar), "Nya visningar", w.visningar == null ? "Behöver mätas i en vecka först" : pil), ruta("#statistik", w.foljare == null ? "–" : tal(w.foljare), "Nya följare", w.foljare == null ? "Behöver mätas i en vecka först" : ""), ruta("#kalender", w.ute, "Videor upplagda"), ruta("#logg", (w.helaLoggen ? "" : "minst ") + w.klara, "Klara jobb", w.fel ? `${w.fel} fel` : "inga fel")), el("div", "rad", knapp("Kopiera veckan som text", "", b => kopiera(text(), b)))),
-    nasta.length ? el("section", "", el("h2", "", "Närmast"), el("div", "box", nasta.map(x => { const i = el("i"); i.style.width = x.v / x.m * 100 + "%"; return el("div", "matare", el("div", "r", el("b", "", x.namn), el("span", "sub", `${tal(x.v)} av ${tal(x.m)}`)), el("div", "mat", i)); }))) : "",
+    arskarta(), nasta.length ? el("section", "", el("h2", "", "Närmast"), el("div", "box", nasta.map(x => { const i = el("i"); i.style.width = x.v / x.m * 100 + "%"; return el("div", "matare", el("div", "r", el("b", "", x.namn), el("span", "sub", `${tal(x.v)} av ${tal(x.m)}`)), el("div", "mat", i)); }))) : "",
     el("section", "", el("h2", "", "Troféer"), el("p", "sub", `${klara.length} av ${t.length} tagna`), el("div", "trofeer", t.map(x => { const har = x.v >= x.m, d = el("div", "trofe" + (har ? " har" : ""), pokal(har), el("b", "", x.namn), el("span", "sub", har ? "Tagen" : x.saknas ? "Ingen mätning än" : `${tal(x.v)} av ${tal(x.m)}`)); return d; })))];
 }
+// Säg till när en ny trofé är tagen
+function kollaTrofeer() { const n = trofeer().filter(x => x.v >= x.m).map(x => x.namn), f = vy.trofeer; if (!MATT.length) return; sattVy("trofeer", n); if (!f) return; const nya = n.filter(x => !f.includes(x)); if (nya.length) { konfetti(); rost(`Ny trofé: ${nya.join(", ")}`); } }
 // En pokal ritad i pixlar
 const POKAL = ["..1111111111..", ".111222222211.", "1.1122222211.1", "1.1122222211.1", ".111222222211.", "...11222211...", "....112211....", ".....1111.....", "......11......", "......11......", "....111111....", "...11111111..."];
 function pokal(har) { const s = S_("svg", {viewBox: "0 0 14 12", width: 56, height: 48, "shape-rendering": "crispEdges", "aria-hidden": "true"}); POKAL.forEach((r, y) => [...r].forEach((c, x) => c !== "." && s.append(S_("rect", {x, y, width: 1, height: 1, fill: har ? (c === "1" ? "#b77a00" : "#f3bd3e") : (c === "1" ? "var(--line)" : "var(--soft)")})))); return s; }

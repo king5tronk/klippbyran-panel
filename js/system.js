@@ -22,7 +22,10 @@ function system() {
   $("sida").className = "tva"; return [v1, v2];
 }
 
-const NYTT = [["23 december 2026, omgång 2", [
+const NYTT = [["23 december 2026, omgång 3", [
+  ["Videor och kalender", ["Galleri över allt som ligger ute, med bilder från YouTube", "Samma video på flera plattformar läggs ihop", "Visningar om dagen sedan upplagd", "Fördela valda idéer i kalendern med ett tryck", "Högtidsvideor läggs dagen före", "Dra en plan till en annan dag"]],
+  ["Framsteg och manus", ["Halvåret i rutor, en per dag", "Antal veckor i rad med ny video", "Besked när en ny trofé är tagen", "Hör skyltarna läsas upp i Provspela"]]]],
+["23 december 2026, omgång 2", [
   ["Idéer och videor", ["Uppladdningspaket med titel, text och hashtags för varje plattform", "Räknare för antal tecken per plattform", "Klistra in länken, så syns videon som ute överallt", "Manuskoll som räknar på läshastighet, glapp och källor", "Samla andra titlar och rösta på dem", "Tavla över alla idéer, från förslag till ute", "Dra en idé till Vald på datorn", "Dela en idé från mobilen", "Se när Manusförfattaren skriver", "Avbeställ idéer som inte börjat"]],
   ["Framsteg", ["Veckan som gått, jämfört med veckan innan", "Kopiera veckan som text", "Troféer i pixlar", "Närmaste trofé", "Konfetti när en video ligger ute"]],
   ["Verktyg", ["Lista över kanalnamn med länkar för att kolla om de är lediga", "Titelbyggare med fem mönster", "Genvägar till alla konton", "Egna genvägar", "Kostnader i månaden", "Kostnad per tusen visningar"]],

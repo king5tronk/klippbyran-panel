@@ -5,6 +5,7 @@ const SUPABASE_URL = "https://vbcpdhmytmauhxkebxbp.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZiY3BkaG15dG1hdWh4a2VieGJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjAyNDgxOTcsImV4cCI6MjA3NTgyNDE5N30.6FSsN-uyL0j-IpRSY-fzcgOVJ6GLDF1YkDL09qh320I";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {auth: {storageKey: "klippbyran-panel"}});
 const HINK = "clip-klipp";
+const VERSION = document.currentScript?.src.split("?v=")[1] || "";   // höjs vid varje publicering
 
 const $ = id => document.getElementById(id);
 // el("p", "klass", "text", barn...)  Text läggs alltid in som text, aldrig som HTML.
@@ -88,11 +89,11 @@ async function synka(tabell, karta) {     // hämtar bara rader som ändrats
 }
 // Det senaste sparas på enheten, så att sidan syns direkt nästa gång. Töms när du loggar ut.
 function minns(id) {
-  if (hamtat) return; try { const m = JSON.parse(localStorage.getItem("pixel-minne") || "null"); if (m?.id !== id) return;
+  if (hamtat) return; try { const m = JSON.parse(localStorage.getItem("pixel-minne") || "null"); if (m?.id !== id || m.version !== VERSION) return;
     for (const [k, l] of [[V, m.V], [S, m.S], [I, m.I]]) for (const r of l) k.set(r.id, r); for (const r of m.PAN) PAN.set(r.nyckel, r); LOGG = m.LOGG; MATT = m.MATT; P = m.P; statusTid = m.statusTid; hamtat = true; } catch { /* trasigt eller avstängt */ }
 }
 let minnesTid = 0;
-function sparaMinne() { if (Date.now() - minnesTid < 30000) return; minnesTid = Date.now(); try { localStorage.setItem("pixel-minne", JSON.stringify({id: jag.id, V: [...V.values()], S: [...S.values()], I: [...I.values()], PAN: [...PAN.values()], LOGG: LOGG.slice(0, 80), MATT: MATT.slice(-600), P, statusTid})); } catch { try { localStorage.removeItem("pixel-minne"); } catch { /* fullt */ } } }
+function sparaMinne() { if (Date.now() - minnesTid < 30000) return; minnesTid = Date.now(); try { localStorage.setItem("pixel-minne", JSON.stringify({id: jag.id, version: VERSION, V: [...V.values()], S: [...S.values()], I: [...I.values()], PAN: [...PAN.values()], LOGG: LOGG.slice(0, 80), MATT: MATT.slice(-600), P, statusTid})); } catch { try { localStorage.removeItem("pixel-minne"); } catch { /* fullt */ } } }
 let laddar = false;
 async function ladda() {
   if (laddar) return void (synkar = 1); laddar = true; const t0 = performance.now();
@@ -106,7 +107,7 @@ async function ladda() {
     P = st.data?.pixel || null; statusTid = st.data ? Date.parse(st.data.updated_at) : null; kvoter = st.data?.kvoter || []; matfel = st.data?.matfel || {};
     vantar = akt.data; LOGG = ev.data; hamtat = true; lasfel = ""; senasteSynk = Date.now(); svarstid = Math.round(performance.now() - t0);
   } catch (e) { lasfel = e.message || String(e); }
-  laddar = false; if (!jag) return; if (!lasfel) sparaMinne(); rita(); vakta();
+  laddar = false; if (!jag) return; if (!lasfel) sparaMinne(); rita(); vakta(); if (!lasfel) kollaTrofeer();
   if (synkar) { synkar = 0; setTimeout(ladda, 300); }
 }
 async function synkaPanel() {
@@ -197,7 +198,7 @@ const medTips = (e, text) => { e.addEventListener("pointermove", x => tips(x, te
 const S_ = (tag, a, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; return e; };
 // serier: [{namn, farg, punkter: [[tid, värde], ...]}]
 function linje(serier, {hojd = 220, format = kort, namn = "Diagram", franNoll = false} = {}) {
-  const w = el("div"), alla = serier.flatMap(s => s.punkter); if (alla.length < 2) return el("p", "sub", "Det behövs minst två mätningar för att rita en kurva.");
+  const w = el("div"), alla = serier.flatMap(s => s.punkter); if (new Set(alla.map(p => p[0])).size < 2) return el("p", "sub", "Det behövs minst två mätningar för att rita en kurva.");
   const rit = () => { const B = Math.max(260, w.clientWidth), H = hojd, vm = 8, hm = serier.length > 1 ? 76 : 54, t0 = Math.min(...alla.map(p => p[0])), t1 = Math.max(...alla.map(p => p[0]));
     let v0 = franNoll ? 0 : Math.min(...alla.map(p => p[1])), v1 = Math.max(...alla.map(p => p[1])); if (v1 === v0) { v1 += 1; v0 = Math.max(0, v0 - 1); }
     const steg = [1, 2, 5, 10].map(x => x * 10 ** Math.floor(Math.log10((v1 - v0) / 3))).find(x => (v1 - v0) / x <= 4), x = t => vm + (t - t0) / (t1 - t0 || 1) * (B - vm - hm), y = v => H - 24 - (v - v0) / (v1 - v0) * (H - 40);
