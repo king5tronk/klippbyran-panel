@@ -18,12 +18,12 @@ const falt = (tag, etikett, varde, vid) => { const f = el(tag); f.value = varde 
 const AGENTER = {
   orkestrator: ["t_cell", "Håller ordning på vems tur det är och hämtar dina knapptryck."],
   konkurrentspanare: ["makrofag", "Läser konton du länkar till och letar efter vad tittarna ber om."],
-  manusförfattare: ["nervsignal", "Skriver manus och scenlista av ämnet du väljer."],
-  bildmakare: ["fettcell", "Skriver färdiga prompter som du klistrar in i Gemini, och tar emot bilderna."],
-  animatör: ["skalpell", "Lägger på rörelse, blod, texter och ljud, scen för scen, och bygger videon."],
+  manusförfattare: ["nervsignal", "Söker källor, skriver manuset scen för scen och låter en granskare leta fel i det. Tar ofta 10 till 20 minuter."],
+  bildmakare: ["fettcell", "Gjorde bilder till de gamla 2D-videorna. Behövs inte för 3D-filmerna, så den vilar."],
+  animatör: ["skalpell", "Bygger filmen i 3D, scen för scen, och lägger på texter, ljud och låten."],
   videogranskare: ["vit_blodkropp", "Mäter att varje scen rör sig, och låter Claude titta igenom hela videon innan du får den."],
-  publicerare: ["rod_blodkropp", "Skriver rubrik, text och hashtags till varje plattform. Du laddar upp själv."],
-  videoanalytiker: ["blodplatt", "Hämtar visningar från YouTube en gång i timmen."]};
+  publicerare: ["rod_blodkropp", "Skickar filmen och texterna till Buffer när du har tryckt Godkänn och lägg ut."],
+  videoanalytiker: ["blodplatt", "Hämtar visningar och följare från dina konton en gång i timmen."]};
 const STDNAMN = {orkestrator: "Orkestrator", konkurrentspanare: "Spanare", manusförfattare: "Manusförfattare", bildmakare: "Bildmakare", animatör: "Animatör",
   videogranskare: "Granskare", publicerare: "Publicerare", videoanalytiker: "Analytiker"};
 const STEG = ["manus", "bildprompter", "väntar på bilder", "godkänn bilder", "animeras", "granskas", "godkänn video", "texter", "lägg upp", "publicerad"];

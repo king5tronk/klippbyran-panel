@@ -11,7 +11,7 @@ const LAGE = {planerad: "Planerad", laggs_ut: "Läggs ut nu", klar: "Ute", fel: 
 function utlaggning(i) {
   const ute = utelankar(i.id), plan = i.bygge?.plan, kan_ = !!P?.kan?.includes("lagg_ut"), ko = filmko(i, "lagg_ut"), stopp = filmko(i, "stoppa_ut"), ver = i.bygge?.version || 1, ut = el("div", "box");
   if (ute.length) ut.append(el("p", "txt", "Den här ligger ute."), el("div", "rad", ute.map(([p, url]) => { const a = lank(url, "btn", `Se på ${PLATT[p]}`); a.target = "_blank"; a.rel = "noopener"; return a; })));
-  if (plan && !ko) ut.append(el("p", "txt", plan.status === "planerad" ? `Läggs ut ${klockslag(plan.tid)}.` : plan.text || LAGE[plan.status] || ""), el("ul", "", Object.entries(plan.plattformar || {}).filter(([p]) => PLATT[p]).map(([p, x]) => el("li", x.status === "fel" ? "anm" : "txt", `${PLATT[p]}: ${LAGE[x.status] || x.status}${x.text ? ". " + x.text : ""}`))));
+  if (plan && !ko) ut.append(el("p", "txt", plan.status === "planerad" ? plan.tid ? `Läggs ut ${klockslag(plan.tid)}.` : "Ligger i Buffers kö." : plan.text || LAGE[plan.status] || ""), el("ul", "", Object.entries(plan.plattformar || {}).filter(([p]) => PLATT[p]).map(([p, x]) => el("li", x.status === "fel" ? "anm" : "txt", `${PLATT[p]}: ${LAGE[x.status] || x.status}${x.tid && x.status === "planerad" ? " " + klockslag(x.tid) : ""}${x.text ? ". " + x.text : ""}`))));
   if (ko) ut.append(el("p", "txt", igang() ? "Skickat. Datorn lägger in den i Buffer nu." : "Skickat. Datorn lägger in den i Buffer när den är på."));
   if (kan_ && (ko || plan?.status === "planerad")) { const s = knapp(stopp ? "Stoppas" : "Stoppa utläggningen", "", b => skicka({vad: "stoppa_ut", forslag: i.id}, b).then(ok => ok && om())); s.disabled = stopp; ut.append(el("div", "rad", s)); }
   else if (!ute.length && (!plan || plan.status === "fel")) {
@@ -35,18 +35,21 @@ function mobilbild(i, p) {
 // Allt innan den läggs ut, på ett ställe: så blir inläggen, när ska de ut, och ett tryck som godkänner. Bara det trycket lägger ut något.
 function forhandsvisa(i) {
   const ver = i.bygge?.version || 1, texter = i.bygge?.texter || {}, finns = Object.keys(PLATT).filter(p => texter[p]), kan_ = !!P?.kan?.includes("lagg_ut"), oklara = filmnoter(i).filter(n => !["svar", "klar"].includes(i.bygge.svar?.[n.id]?.status)).length;
+  const iko = !!P?.kan?.includes("lagg_ut_ko"), nasta = Object.entries(P?.bufferschema || {}).filter(([p, x]) => PLATT[p] && x?.nasta);
   const hinder = () => { const nu = I.get(i.id); return (nu?.bygge?.version || 1) !== ver ? "Det har kommit en ny version. Stäng och titta på den först." : filmko(nu, "lagg_ut") || nu.bygge.plan && nu.bygge.plan.status !== "fel" ? "Den är redan skickad." : ""; };
   const godkann = b => andraPan("filmbeslut", {}, d => { d[i.id] = {beslut: "godkand", version: ver, tid: Date.now()}; return d; }, b);
   const [l, f] = falt("input", "När ska den ut?", falttid(nastatid()), () => {}); f.type = "datetime-local";
-  const skick = async (b, tid) => { const h = hinder(); if (h) return visaFel(b, h); if (!(tid > Date.now() - 6e4)) return visaFel(b, "Välj en tid som inte har varit."); b.disabled = true;
-    if (await godkann(b) && await skicka({vad: "lagg_ut", forslag: i.id, version: ver, tid}, b)) { d.close(); om(); scrollTo({top: 0}); konfetti(); rost("Skickat till datorn"); } else b.disabled = false; };
+  const skick = async (b, tid) => { const h = hinder(); if (h) return visaFel(b, h); if (tid !== null && !(tid > Date.now() - 6e4)) return visaFel(b, "Välj en tid som inte har varit."); b.disabled = true;
+    if (await godkann(b) && await skicka({vad: "lagg_ut", forslag: i.id, version: ver, ...(tid === null ? {ko: true} : {tid})}, b)) { d.close(); om(); scrollTo({top: 0}); konfetti(); rost("Skickat till datorn"); } else b.disabled = false; };
   const nu = knapp("Lägg ut nu", "", b => { if (b.dataset.saker) return skick(b, Date.now()); b.dataset.saker = 1; b.textContent = "Tryck igen för att lägga ut nu"; });
   const bara = knapp("Bara godkänn, lägg ut senare", kan_ ? "text" : "main", async b => { if (await godkann(b)) { d.close(); om(); scrollTo({top: 0}); rost("Filmen är godkänd"); } });
   const d = dialog("Så här blir inläggen", el("div", "platta",
     finns.length ? el("div", "trekort", finns.map(p => el("div", "platta", el("h3", "", PLATT[p]), mobilbild(i, p), el("details", "", el("summary", "", "Hela texten"), p === "youtube" ? el("p", "txt", el("b", "", texter[p].titel)) : "", el("p", "txt anteckning", texter[p].text))))) : el("p", "anm", "Texterna är inte skrivna än, så den kan inte läggas ut."),
     oklara ? el("p", "anm obs", `${oklara} ${oklara === 1 ? "kommentar är inte åtgärdad" : "kommentarer är inte åtgärdade"} än. Lägger du ut nu kommer ändringen inte med.`) : "",
-    kan_ && finns.length ? l : "", kan_ ? "" : el("p", "txt", "Utläggningen genom Buffer är inte igång än. Godkänner du nu sparas det, och du väljer tid här när den är igång."),
-    el("div", "rad", kan_ && finns.length ? knapp("Godkänn och lägg ut", "main", b => skick(b, new Date(f.value).getTime())) : "", kan_ && finns.length ? nu : "", bara),
+    kan_ && finns.length && !iko ? l : "", kan_ ? "" : el("p", "txt", "Utläggningen genom Buffer är inte igång än. Godkänner du nu sparas det, och du väljer tid här när den är igång."),
+    el("div", "rad", kan_ && finns.length ? knapp("Godkänn och lägg ut", "main", b => skick(b, iko ? null : new Date(f.value).getTime())) : "", kan_ && finns.length && !iko ? nu : "", bara),
+    kan_ && finns.length && iko ? el("p", "txt", nasta.length ? `Buffer lägger ut den på nästa lediga tid: ${nasta.map(([p, x]) => `${PLATT[p]} ${klockslag(x.nasta)}`).join(", ")}.` : "Buffer lägger ut den på nästa lediga tid i ditt schema.") : "",
+    kan_ && finns.length && iko ? el("details", "", el("summary", "", "Välj en egen tid i stället"), el("div", "platta", l, el("div", "rad", knapp("Lägg ut den tiden", "", b => skick(b, new Date(f.value).getTime())), nu))) : "",
     kan_ && finns.length ? el("p", "sub", `Version ${ver} läggs ut på ${finns.map(p => PLATT[p]).join(", ")}. Du kan stoppa den fram till tiden du valt.`) : ""));
   d.classList.add("bred");
 }

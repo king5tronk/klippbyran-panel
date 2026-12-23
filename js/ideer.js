@@ -9,7 +9,7 @@ function ideerad() {
 }
 function lampor(i, bara) {
   const h = i.beslut !== "nej" && i.bygge?.status !== "klar" ? hogtid(i.tema) : null;
-  return [utelankar(i.id).length ? el("span", "lamp jobbar", "Ute på " + utelankar(i.id).map(x => PLATT[x[0]]).join(", ")) : BYGGE[i.bygge?.status] ? el("span", "lamp " + (i.bygge.status === "fel" ? "fel" : "jobbar"), BYGGE[i.bygge.status]) : BESLUT[i.beslut] ? el("span", "lamp" + (i.beslut === "nej" ? " fel" : " jobbar"), BESLUT[i.beslut]) : "",
+  return [manusskrivs(i) ? el("span", "lamp jobbar", "Manuset skrivs") : utelankar(i.id).length ? el("span", "lamp jobbar", "Ute på " + utelankar(i.id).map(x => PLATT[x[0]]).join(", ")) : BYGGE[i.bygge?.status] ? el("span", "lamp " + (i.bygge.status === "fel" ? "fel" : "jobbar"), BYGGE[i.bygge.status]) : BESLUT[i.beslut] ? el("span", "lamp" + (i.beslut === "nej" ? " fel" : " jobbar"), BESLUT[i.beslut]) : "",
     h && h.kvar <= 45 && h.kvar >= 0 ? el("span", "lamp " + (h.kvar <= 3 ? "brattom" : "du"), `${stor1(h.namn)} ${omDagar(h.kvar)}`) : "", ...(bara ? [] : [
     i.tema && i.tema !== "alltid" && !(h && h.kvar <= 45) ? el("span", "lamp", TEMA[i.tema] || i.tema) : "", i.styrka ? el("span", "lamp", UNDERLAG[i.styrka] || i.styrka) : "", i.egen ? el("span", "lamp", "Din egen") : "", ...(i.etiketter || []).map(t => el("span", "etikett", "#" + t))])];
 }
@@ -177,7 +177,7 @@ function sidIde(id) {
     el("div", "knappar", har ? knapp("Provspela", "main", () => provspela(i)) : "", har ? knapp("Kopiera manuset", "", b => kopiera(manustext(i), b)) : "", har ? knapp("Ladda ner", "", () => ladda_text(i.titel.replace(/[^\w -]/g, "") + ".txt", manustext(i))) : "", byggbar(i) ? knapp("Gör video", "main", b => gorfilm(i, b)) : i.beslut === "vald" && !i.bygge ? knapp("Kopiera beställningen till Claude", "main", b => kopiera(bestallning(i), b)) : "", knapp("Skriv ut", "", () => print()), navigator.share && matchMedia("(pointer: coarse)").matches ? knapp("Dela", "", () => navigator.share({title: i.titel, text: `${i.titel}\n${i.krok || i.sv || ""}`}).catch(() => {})) : knapp("Kopiera länken", "", b => kopiera(location.href, b)), lank("#kalender/" + (plan?.datum || (h && h.kvar >= 0 && h.kvar < 60 ? h.dag : dagkey())) + "?" + i.id, "btn", plan ? `Planerad ${omDagar(dagarTill(plan.datum))}` : "Planera in"), i.egen ? knapp("Gör en kopia att ändra", "", () => nyIde(i)) : ""))];
   const ute_ = i.bygge?.status === "klar", overst = ute_ && (filmbeslut(i) === "godkand" || !!i.bygge.plan);      // godkänd: utläggningen först, så att man slipper leta
   if (overst) ut.push(utlaggning(i)); ut.push(filmsteg(i));
-  if (!har) ut.push(el("section", "", el("h2", "", "Manus"), el("div", "box", el("p", "txt", "Idén har inget manus än."), kan("skriv_ide") ? el("div", "rad", knapp("Låt Manusförfattaren skriva", "main", b => skicka({vad: "skriv_ide", forslag: i.id}, b).then(ok => ok && rost("Skickat till Manusförfattaren")))) : el("p", "sub", "Skriv till Claude i chatten så får idén manus och källor.")), el("div", "box", koll)));
+  if (!har) ut.push(el("section", "", el("h2", "", "Manus"), el("div", "box", el("p", "txt", manusskrivs(i) ? "Manuset skrivs just nu. Det dyker upp här av sig själv när det är färdigt." : jobbkoar(i) ? "Manuset är beställt och väntar på sin tur. Det dyker upp här när det är färdigt." : "Idén har inget manus än."), manusskrivs(i) || jobbkoar(i) ? el("div", "rad", lank("#agent/manusförfattare", "btn", "Se Manusförfattaren")) : kan("skriv_ide") ? el("div", "rad", knapp("Låt Manusförfattaren skriva", "main", b => skicka({vad: "skriv_ide", forslag: i.id}, b).then(ok => ok && rost("Skickat till Manusförfattaren")))) : el("p", "sub", "Skriv till Claude i chatten så får idén manus och källor.")), el("div", "box", koll)));
   if (i.varfor || i.underlag?.length) ut.push(el("section", "", el("h2", "", "Varför den kan funka"), el("div", "box", i.varfor ? el("p", "txt", i.varfor) : "", el("ul", "", (i.underlag || []).map(kalla)), i.risk ? el("div", "not", el("b", "", "Det som talar emot"), el("span", "txt", i.risk)) : "")));
   if (har) { const kick = s => /SMÄLL|REFRÄNGEN/.test(s.bild), rem = el("div", "remsa", i.scener.map(s => { const x = el("i", kick(s) ? "kick" : ""); x.style.flex = s.till - s.fran; return medTips(x, `${tid(s.fran)} ${s.hud}`); })); rem.setAttribute("aria-hidden", "true");
     ut.push(el("section", "", el("h2", "", "Manus"), i.krok ? el("p", "txt", el("b", "", "Krok: "), i.krok) : "", el("p", "sub txt", `${i.sekunder} sekunder, byggt på vår egen låt. Gula scener är där låten slår till och bilden ska få en kick. Texten i pixelstil står i videon.`), rem,
@@ -186,6 +186,8 @@ function sidIde(id) {
   if (i.bygge?.status === "klar") ut.push(el("section", "", el("h2", "", "Innan den läggs ut"), kollista(i, KLARLISTA, "Agenternas koll")), overst ? "" : utlaggning(i));
   ut.push(el("section", "", el("h2", "", "Ditt val"), val)); if (har || utan_manus()) ut.push(gordel(i)); return ut;
 }
+
+const jobbkoar = i => i.bygge?.status === "bestalld" || filmko(i, "skriv_ide") || (P?.agenter || []).find(a => a.id === "manusförfattare")?.ko?.some(k => jobbide(k)?.id === i.id);
 
 // Gör video: ett tryck, sedan bygger datorn hela filmen själv. Datorn svarar i idéns fält bygge.
 const filmko = (i, vad) => vantar.some(a => a.data?.vad === vad && a.data.forslag === i.id);
