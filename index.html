@@ -502,7 +502,8 @@ function ideerad() {
   const nya = nyaIdeer().length, f = el("img", "fig"); f.src = "figurer/nervsignal.png"; f.alt = ""; f.style.cssText = "width:42px;height:42px";
   return lank("#ideer", "rad-l", f, el("div", "", el("h3", "", nya ? `${nya} videoförslag att välja bland` : "Alla videoförslag"), el("p", "sub", "Fullt manus, underlag och källor")), el("span", "pil", "›"));
 }
-const lampor = i => el("div", "rad", el("span", "lamp" + (i.tema === "alltid" ? "" : " du"), TEMA[i.tema] || i.tema), el("span", "lamp" + (i.styrka === "starkt" ? " jobbar" : ""), UNDERLAG[i.styrka] || i.styrka),
+const BYGGE = {byggs: "Byggs nu", klar: "Filmen är klar"};
+const lampor = i => el("div", "rad", BYGGE[i.bygge?.status] ? el("span", "lamp jobbar", BYGGE[i.bygge.status]) : "", el("span", "lamp" + (i.tema === "alltid" ? "" : " du"), TEMA[i.tema] || i.tema), el("span", "lamp" + (i.styrka === "starkt" ? " jobbar" : ""), UNDERLAG[i.styrka] || i.styrka),
   BESLUT[i.beslut] ? el("span", "lamp" + (i.beslut === "nej" ? " fel" : " jobbar"), BESLUT[i.beslut]) : "");
 // Text med länk till källan
 const kalla = x => el("li", "txt", x.text, x.lank ? [" ", (() => { const a = lank(x.lank, "", /instagram/.test(x.lank) ? "Se videon" : "Källa"); a.target = "_blank"; a.rel = "noopener"; return a; })()] : "");
@@ -527,7 +528,7 @@ function sidIde(id) {
   const [l, f] = falt("textarea", "Något du vill ändra? (valfritt)", U(`ide${i.id}`) ?? i.kommentar, t => U(`ide${i.id}`, t)); f.maxLength = 1000;
   const val = el("div", "box", l, el("div", "rad", i.beslut === "vald" ? knapp("Spara kommentaren", "main", b => besluta(i, "vald", b)) : knapp("Gör den här", "main", b => besluta(i, "vald", b)),
       i.beslut === "ny" ? knapp("Nej tack", "", b => besluta(i, "nej", b)) : knapp("Ångra valet", "", b => besluta(i, "ny", b))),
-    el("p", "sub txt", i.beslut === "vald" ? "Vald. Skriv i chatten när bygget kan börja, det startar inte av sig själv." : "Valet sparas här. Videon byggs sedan i 3D av Claude, och det behöver din dator."));
+    el("p", "sub txt", BYGGE[i.bygge?.status] ? `${BYGGE[i.bygge.status]}. ${i.bygge.text || ""}` : i.beslut === "vald" ? "Vald. Skriv till Claude i chatten att bygget ska börja. Knappen sparar bara valet." : "Valet sparas här. Skriv sedan till Claude i chatten, så byggs videon. Din dator behöver inte vara på."));
   return [el("section", "", bak, el("h2", "", i.titel), el("p", "sub", i.sv), lampor(i)),
     el("section", "", el("h2", "", "Varför den kan funka"), el("div", "box", el("p", "txt", i.varfor), el("ul", "", i.underlag.map(kalla)), el("div", "not", el("b", "", "Det som talar emot"), el("span", "txt", i.risk)))),
     el("section", "", el("h2", "", "Manus"), el("p", "txt", el("b", "", "Krok: "), i.krok), el("p", "sub txt", `${i.sekunder} sekunder, byggt på vår egen låt. Gula scener är där låten slår till och bilden ska få en kick. Texten i pixelstil står i videon.`),
