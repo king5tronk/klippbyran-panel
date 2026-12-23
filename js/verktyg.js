@@ -32,6 +32,8 @@ function mobilbild(i, p) {
   const mobil = el("div", "mobil", v, spela, sida, el("div", "underrad", el("b", "", namn), mer, kort_ ? visa : "", yt && tg.length ? el("p", "tre", tg.slice(0, 3).join(" ")) : ""));
   return mobil;
 }
+// Vilken bild som blir omslag på varje plattform. Datorn skickar tiden för rutan i filmen, YouTube väljer själv.
+const omslagsrad = (i, p) => { const ms = i.bygge.omslagsruta?.[p]; return p === "youtube" ? "YouTube väljer omslaget själv, så det kan bli en annan bild." : ms != null ? `Bilden ovan blir omslaget, från ${tal(Math.round(ms / 100) / 10)} s in i filmen.` : "Omslaget är inte valt än."; };
 // Allt innan den läggs ut, på ett ställe: så blir inläggen, när ska de ut, och ett tryck som godkänner. Bara det trycket lägger ut något.
 function forhandsvisa(i) {
   const ver = i.bygge?.version || 1, texter = i.bygge?.texter || {}, finns = Object.keys(PLATT).filter(p => texter[p]), kan_ = !!P?.kan?.includes("lagg_ut"), oklara = filmnoter(i).filter(n => !["svar", "klar"].includes(i.bygge.svar?.[n.id]?.status)).length;
@@ -44,11 +46,11 @@ function forhandsvisa(i) {
   const nu = knapp("Lägg ut nu", "", b => { if (b.dataset.saker) return skick(b, Date.now()); b.dataset.saker = 1; b.textContent = "Tryck igen för att lägga ut nu"; });
   const bara = knapp("Bara godkänn, lägg ut senare", kan_ ? "text" : "main", async b => { if (await godkann(b)) { d.close(); om(); scrollTo({top: 0}); rost("Filmen är godkänd"); } });
   const d = dialog("Så här blir inläggen", el("div", "platta",
-    finns.length ? el("div", "trekort", finns.map(p => el("div", "platta", el("h3", "", PLATT[p]), mobilbild(i, p), el("details", "", el("summary", "", "Hela texten"), p === "youtube" ? el("p", "txt", el("b", "", texter[p].titel)) : "", el("p", "txt anteckning", texter[p].text))))) : el("p", "anm", "Texterna är inte skrivna än, så den kan inte läggas ut."),
+    finns.length ? el("div", "trekort", finns.map(p => el("div", "platta", el("h3", "", PLATT[p]), mobilbild(i, p), el("p", "sub", omslagsrad(i, p)), el("details", "", el("summary", "", "Hela texten"), p === "youtube" ? el("p", "txt", el("b", "", texter[p].titel)) : "", el("p", "txt anteckning", texter[p].text))))) : el("p", "anm", "Texterna är inte skrivna än, så den kan inte läggas ut."),
     oklara ? el("p", "anm obs", `${oklara} ${oklara === 1 ? "kommentar är inte åtgärdad" : "kommentarer är inte åtgärdade"} än. Lägger du ut nu kommer ändringen inte med.`) : "",
     kan_ && finns.length && !iko ? l : "", kan_ ? "" : el("p", "txt", "Utläggningen genom Buffer är inte igång än. Godkänner du nu sparas det, och du väljer tid här när den är igång."),
     el("div", "rad", kan_ && finns.length ? knapp("Godkänn och lägg ut", "main", b => skick(b, iko ? null : new Date(f.value).getTime())) : "", kan_ && finns.length && !iko ? nu : "", bara),
-    kan_ && finns.length && iko ? el("p", "txt", nasta.length ? `Buffer lägger ut den på nästa lediga tid: ${nasta.map(([p, x]) => `${PLATT[p]} ${klockslag(x.nasta)}`).join(", ")}.` : "Buffer lägger ut den på nästa lediga tid i ditt schema.") : "",
+    kan_ && finns.length && iko ? el("p", "txt", nasta.length ? `Buffer lägger ut den på nästa lediga tid: ${nasta.map(([p, x]) => `${PLATT[p]} ${klockslag(x.nasta)}`).join(", ")}.` : "Buffer lägger ut den på nästa lediga tid i ditt schema.", nasta.length > 1 ? " Dagarna kan skilja sig mellan apparna." : "") : "",
     kan_ && finns.length && iko ? el("details", "", el("summary", "", "Välj en egen tid i stället"), el("div", "platta", l, el("div", "rad", knapp("Lägg ut den tiden", "", b => skick(b, new Date(f.value).getTime())), nu))) : "",
     kan_ && finns.length ? el("p", "sub", `Version ${ver} läggs ut på ${finns.map(p => PLATT[p]).join(", ")}. Du kan stoppa den fram till tiden du valt.`) : ""));
   d.classList.add("bred");
