@@ -1,0 +1,38 @@
+{
+ "name": "Pixelstudion",
+ "short_name": "Pixelstudion",
+ "lang": "sv",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#e6ecee",
+ "theme_color": "#e6ecee",
+ "icons": [
+  {
+   "src": "figurer/app-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "figurer/app-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Idéer",
+   "url": "./#ideer"
+  },
+  {
+   "name": "Agenterna",
+   "url": "./#agenter"
+  },
+  {
+   "name": "Statistik",
+   "url": "./#statistik"
+  }
+ ]
+}

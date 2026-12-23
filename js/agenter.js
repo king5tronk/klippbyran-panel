@@ -1,0 +1,85 @@
+"use strict";
+// Agenterna: labbet i realtid, flödet, loggen och varje agents egen sida
+const NAMN = id => STDNAMN[id] || id;
+const STEGAGENT = {manus: "manusförfattare", bildprompter: "bildmakare", animeras: "animatör", granskas: "videogranskare", texter: "publicerare"};
+const FLODE = [["Manus", ["manus"]], ["Bilder", ["bildprompter", "väntar på bilder", "godkänn bilder"]], ["Animering", ["animeras"]], ["Granskning", ["granskas", "godkänn video"]], ["Texter", ["texter"]], ["Upp", ["lägg upp"]], ["Ute", ["publicerad"]]];
+function agentlage(a) {
+  if (!P || !igang()) return ["", "Vilar, datorn är inte igång"];
+  if (a.nu) return ["jobbar", a.nu.text];
+  if (a.ko?.length) return ["vantar", `På tur: ${a.ko[0].titel}` + (a.ko.length > 1 ? ` och ${a.ko.length - 1} till` : "")];
+  if (a.fel) return ["fel", felsvar(a.senast.slice(6))];
+  return ["", a.senast ? "Senast: " + a.senast.slice(6) : "Har inte haft något jobb än"];
+}
+// Gör tekniska fel läsbara. Hela texten finns kvar i loggen.
+const felsvar = t => /\(#10\)/.test(t) ? "Instagram säger nej: nyckeln saknar behörighet." : t.length > 160 ? t.slice(0, 157) + "..." : t;
+const agenter = () => P?.agenter || Object.keys(AGENTER).map(id => ({id, namn: STDNAMN[id], ko: []}));
+function agentrad(a) {
+  const [cls, text] = agentlage(a), f = figur(AGENTER[a.id]?.[0] || "t_cell", 44);
+  const mitt = el("div", "", el("b", "", a.namn), el("span", "nu", text));
+  if (cls === "jobbar" && a.nu.andel != null) { const i = el("i"); i.style.width = Math.round(a.nu.andel * 100) + "%"; mitt.append(el("div", "mat", i)); }
+  return lank("#agent/" + a.id, "rad-l agent " + cls, f, mitt, cls === "jobbar" ? el("span", "lamp jobbar", tickar(statusTid - (a.nu.sedan || 0) * 1000)) : cls === "fel" ? el("span", "lamp fel", "Fel") : cls === "vantar" ? el("span", "lamp", `${a.ko.length} i kö`) : el("span", "pil", "›"));
+}
+// Händelser per timme det senaste dygnet, äldst först. Från datorn om den skickar det, annars räknat på loggen.
+function aktivitet(id) {
+  const d = P?.aktivitet?.[id]; if (Array.isArray(d) && d.length === 24) return d;
+  const ut = Array(24).fill(0), nu = Date.now(); for (const e of LOGG) if (!id || e.agent === id) { const h = Math.floor((nu - Date.parse(e.at)) / 36e5); if (h >= 0 && h < 24) ut[23 - h]++; } return ut;
+}
+const timtext = i => { const d = new Date(Date.now() - (23 - i) * 36e5); return `kl. ${String(d.getHours()).padStart(2, "0")}`; };
+let sedd = 0;
+function sidAgenter() {
+  const alla = agenter(), jobbar = igang() ? alla.filter(a => a.nu) : [], d = P?.dator, summa = Array(24).fill(0);
+  for (const a of alla) aktivitet(a.id).forEach((v, i) => { summa[i] += v; });
+  const labb = el("div", "labb", alla.map(a => { const [cls, text] = agentlage(a), f = figur(AGENTER[a.id]?.[0] || "t_cell", 0); f.removeAttribute("style");
+    return lank("#agent/" + a.id, "plats " + cls, cls ? el("span", "b", text) : "", f, el("b", "", a.namn), el("span", "s", cls === "jobbar" ? ["Arbetar, ", tickar(statusTid - (a.nu.sedan || 0) * 1000)] : cls === "vantar" ? `${a.ko.length} i kö` : cls === "fel" ? "Behöver hjälp" : "Vilar")); }));
+  const aktiva = videor().filter(v => v.status !== "arkiverad"), flode = el("div", "band", FLODE.map(([namn, steg]) => { const h = aktiva.filter(v => steg.includes(v.status)); return el("div", h.some(dinTur) ? "du" : "", el("b", "", `${namn}${h.length ? ` (${h.length})` : ""}`), h.slice(0, 4).map(v => lank("#video/" + v.id, "", v.titel)), h.length ? "" : el("span", "sub", "Tomt")); }));
+  const ut = [el("section", "hel", el("div", "rad", el("h2", "", "Agenterna"), el("span", "lamp " + (direkt ? "jobbar" : ""), direkt ? "Direktkontakt" : "Uppdateras var femte sekund"), jobbar.length ? el("span", "lamp jobbar", `${jobbar.length} arbetar`) : "", spelknapp(), knapp("Helskärm", "", tv)), labb,
+    el("h2", "", "Var videorna är"), flode)];
+  const flod = LOGG.slice(0, 30), gammal = sedd; sedd = LOGG[0]?.id || sedd;
+  const l = loggrader(flod, true); if (gammal) [...l.children].forEach((r, i) => { if (flod[i]?.id > gammal) r.classList.add("ny-rad"); });
+  ut.push(el("section", "", el("h2", "", "Direkt från agenterna"), l, el("div", "rad", lank("#logg", "btn", "Hela loggen"))));
+  const b = el("section", "", el("h2", "", "Senaste dygnet"), el("div", "box", el("p", "sub", P?.aktivitet ? "Händelser per timme, alla agenter." : "Händelser per timme, räknade på de senaste 400 raderna i loggen."), kolumner(summa, summa.map((v, i) => `${timtext(i)}: ${v}`), {under: [timtext(0), timtext(12), "nu"]}), veck("varme", "Per agent", varme(alla))));
+  if (d) b.append(el("h2", "", "Datorn"), el("div", "box", [["Processor", d.cpu], ["Minne", d.minne], ["Grafikkort", d.gpu]].filter(x => x[1] != null).map(([n, v]) => { const i = el("i"); i.style.width = Math.min(100, v) + "%"; return el("div", "matare", el("div", "r", el("span", "", n), el("b", "", Math.round(v) + " %")), el("div", "mat", i)); }),
+    el("p", "sub", [d.disk_fri_gb != null ? `${tal(Math.round(d.disk_fri_gb))} GB ledigt` : "", d.spelar ? "Ett spel är igång, så agenterna tar det lugnt" : "", d.startad ? `Igång i ${hur(Date.now() / 1000 - d.startad)}` : "", d.version ? `Version ${d.version}` : ""].filter(Boolean).join(". "))));
+  b.append(el("h2", "", "I dag"), el("div", "box", staplar(alla.map(a => ({namn: a.namn, v: a.idag || 0, href: "#agent/" + a.id})).sort((x, y) => y.v - x.v)), el("p", "sub", "Klara jobb per agent.")));
+  const tidslinje = P?.jobb ? alla.flatMap(a => (P.jobb[a.id]?.jobb || []).map(x => ({...x, namn: a.namn}))).sort((x, y) => y.at - x.at).slice(0, 8) : []; if (tidslinje.length) b.append(el("h2", "", "Senaste jobben"), el("div", "lista", tidslinje.map(x => el("div", "logg" + (x.ok ? "" : " fel"), el("time", "", nar(x.at * 1000)), el("b", "", x.namn), el("p", "", `${x.text}. ${x.ok ? "Klart på" : "Misslyckades efter"} ${hur(x.sek)}.`)))));
+  ut.push(b); $("sida").className = "tre"; return ut;
+}
+const varme = alla => { const m = Math.max(1, ...alla.flatMap(a => aktivitet(a.id))); return el("div", "varme", alla.flatMap(a => [el("span", "", a.namn), ...aktivitet(a.id).map((v, i) => { const x = el("i", v ? "" : "noll"); if (v) x.style.opacity = 0.3 + 0.7 * v / m; return medTips(x, `${a.namn} ${timtext(i)}: ${v}`); })])); };
+// Pausa agenterna medan du spelar. Datorn säger själv till (kan) när den förstår knappen.
+const spelknapp = () => kan("pausa") ? knapp(P.pausad ? "Sluta pausa" : "Jag spelar nu", P.pausad ? "main" : "", b => skicka({vad: "pausa", pa: !P.pausad}, b).then(ok => ok && rost(P.pausad ? "Agenterna kommer igång igen" : "Agenterna pausar strax"))) : "";
+let vaken = null;
+async function tv() { document.body.classList.add("tv"); try { await document.documentElement.requestFullscreen?.(); vaken = await navigator.wakeLock?.request("screen"); } catch { /* går ändå */ } rost("Tryck Esc eller bakåt för att lämna helskärm", null); if (!$("tvUt")) { const b = knapp("Lämna helskärm", "", tvAv); b.id = "tvUt"; b.style.marginTop = "20px"; document.querySelector(".wrap").append(b); } }
+function tvAv() { if (!document.body.classList.contains("tv")) return; document.body.classList.remove("tv"); $("tvUt")?.remove(); vaken?.release?.(); vaken = null; if (document.fullscreenElement) document.exitFullscreen(); }
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) tvAv(); });
+
+function sidAgent(id) {
+  if (!AGENTER[id]) return sidAgenter();
+  const a = agenter().find(x => x.id === id) || {id, namn: STDNAMN[id], ko: []}, [cls, text] = agentlage(a), b = el("div", "box", el("div", "", el("h3", "", "Just nu"), el("p", "txt", text)));
+  if (cls === "jobbar") b.append(el("p", "sub", "Har hållit på i ", tickar(statusTid - (a.nu.sedan || 0) * 1000), a.nu.tyst > 180 ? `, men har varit tyst i ${hur(a.nu.tyst)}` : ""), a.nu.andel != null ? (() => { const i = el("i"); i.style.width = Math.round(a.nu.andel * 100) + "%"; return el("div", "mat", i); })() : "");
+  if (a.ko?.length) b.append(el("div", "", el("h3", "", "I kön"), el("ul", "", a.ko.map(k => el("li", "", k.video ? lank("#video/" + k.video, "", k.titel) : k.titel)))));
+  const egna = LOGG.filter(e => e.agent === id), akt = aktivitet(id), ids = Object.keys(AGENTER), n = ids.indexOf(id);
+  const ut = [el("section", "", el("div", "rad", lank("#agenter", "", "‹ Agenter"), lank("#agent/" + ids[(n + 1) % ids.length], "", `${NAMN(ids[(n + 1) % ids.length])} ›`)), el("div", "rad", figur(AGENTER[id][0], 72), el("div", "", el("h2", "", a.namn))), el("p", "txt", AGENTER[id][1]), b,
+    el("div", "rutor", ruta(null, a.idag ?? "–", "klara jobb i dag"), ruta(null, egna.filter(e => e.kind === "fel").length, "fel i loggen"), ruta(null, egna[0] ? nar(egna[0].at) : "–", "senast aktiv")),
+    akt.some(Boolean) ? el("div", "box", el("h3", "", "Senaste dygnet"), kolumner(akt, akt.map((v, i) => `${timtext(i)}: ${v}`), {under: [timtext(0), timtext(12), "nu"]})) : "")];
+  const j = P?.jobb?.[id]; if (j?.jobb?.length) { const tot = j.klara + j.fel, js = [...j.jobb].reverse();
+    ut.push(el("section", "", el("h2", "", "Senaste jobben"), el("div", "box", el("p", "sub", `${j.klara} klara och ${j.fel} misslyckade det senaste dygnet` + (tot ? `, ${Math.round(j.klara / tot * 100)} % lyckades. ` : ". ") + `Ett vanligt jobb tar ${hur(median(js.map(x => x.sek)))}.`), staplar(js.map(x => ({namn: `${x.ok ? "✓" : "✕"} ${x.text}`, v: x.sek, vi: !x.ok, text: `${nar(x.at * 1000)}, ${x.ok ? "klart" : "misslyckades"}`})), hur)))); }
+  if (id === "konkurrentspanare") ut[0].append(el("div", "rad", lank("#spanare", "btn main", "Ge Spanaren en länk")));
+  if (id === "manusförfattare") { if (nyaIdeer().length) ut[0].append(el("div", "lista tur", ideerad())); ut.push(nyVideo("ny")); }
+  ut.push(el("section", "", el("h2", "", "Vad agenten har gjort"), loggrader(egna)));
+  return ut;
+}
+
+// --- Loggen ------------------------------------------------------------------------------------------------
+function loggrader(rader, medNamn) {
+  if (!rader.length) return el("div", "lista", el("p", "tom", "Inget i loggen än."));
+  return el("div", "lista", rader.map(e => { const t = el("time", "", nar(e.at)); return el("div", "logg" + (e.kind === "fel" ? " fel" : ""), t, medNamn ? el("b", "", NAMN(e.agent)) : "", el("p", "", e.text)); }));
+}
+function logg() {
+  const lista = el("div"), antal = el("p", "sub"), [l, f] = falt("input", "Sök i loggen", U("logg:sok"), x => { U("logg:sok", x); visa(); }); f.type = "search";
+  const urval = () => { const q = sokbar(U("logg:sok")); return LOGG.filter(e => (vy.loggAgent || "alla") === "alla" || e.agent === vy.loggAgent).filter(e => (vy.loggTyp || "allt") === "allt" || (vy.loggTyp === "fel" ? e.kind === "fel" : e.kind === "klar")).filter(e => !q || sokbar(e.text).includes(q)); };
+  const visa = () => { const r = urval(); antal.textContent = `${r.length} av de ${LOGG.length} senaste händelserna`; const grupper = new Map(); for (const e of r) { const k = dagkey(e.at); grupper.has(k) || grupper.set(k, []); grupper.get(k).push(e); }
+    lista.replaceChildren(...(r.length ? [...grupper].map(([k, x]) => el("section", "", el("h3", "", k === dagkey() ? "I dag" : stor1(dagtext(k))), loggrader(x, true))) : [loggrader([])])); lista.style.cssText = "display:grid;gap:20px"; };
+  visa();
+  return el("section", "", el("h2", "", "Logg"), el("div", "box", piller([["allt", "Allt"], ["fel", "Bara fel"], ["klar", "Klara jobb"]], vy.loggTyp || "allt", x => { sattVy("loggTyp", x); om(); }, "Typ"), el("div", "falt2", l, valj("Agent", [["alla", "Alla agenter"], ...Object.keys(AGENTER).map(a => [a, NAMN(a)])], vy.loggAgent || "alla", x => { sattVy("loggAgent", x); om(); })),
+    el("div", "rad", antal, knapp("Ladda ner som tabell", "", () => ladda_text(`logg-${dagkey()}.csv`, csv([["Tid", "Agent", "Typ", "Text"], ...urval().map(e => [e.at, NAMN(e.agent), e.kind, e.text])]), "text/csv")))), lista);
+}

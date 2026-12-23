@@ -1,0 +1,190 @@
+"use strict";
+// Idéerna: listan, papperskorgen, egna idéer, snabbval, jämförelse och manussidan
+const TEMA = {alltid: "Funkar alltid", jul: "Jul", "nyår": "Nyår", "alla hjärtans dag": "Alla hjärtans dag", "påsk": "Påsk", halloween: "Halloween"}, UNDERLAG = {starkt: "Starkt underlag", medel: "Medelstarkt underlag", svagt: "Svagt underlag"};
+const BESLUT = {vald: "Vald", nej: "Nej tack"}, BYGGE = {byggs: "Byggs nu", klar: "Filmen är klar"};
+const antalIde = n => `${n} ${n === 1 ? "idé" : "idéer"}`;
+function ideerad() {
+  const nya = nyaIdeer().length;
+  return lank("#ideer", "rad-l", figur("nervsignal"), el("div", "", el("h3", "", nya ? `${nya} videoförslag att välja bland` : "Alla videoförslag"), el("p", "sub", "Fullt manus, underlag och källor")), el("span", "pil", "›"));
+}
+function lampor(i, bara) {
+  const h = i.beslut !== "nej" && i.bygge?.status !== "klar" ? hogtid(i.tema) : null;
+  return [BYGGE[i.bygge?.status] ? el("span", "lamp jobbar", BYGGE[i.bygge.status]) : BESLUT[i.beslut] ? el("span", "lamp" + (i.beslut === "nej" ? " fel" : " jobbar"), BESLUT[i.beslut]) : "",
+    h && h.kvar <= 45 && h.kvar >= 0 ? el("span", "lamp " + (h.kvar <= 3 ? "brattom" : "du"), `${stor1(h.namn)} ${omDagar(h.kvar)}`) : "", ...(bara ? [] : [
+    i.tema && i.tema !== "alltid" && !(h && h.kvar <= 45) ? el("span", "lamp", TEMA[i.tema] || i.tema) : "", i.styrka ? el("span", "lamp", UNDERLAG[i.styrka] || i.styrka) : "", i.egen ? el("span", "lamp", "Din egen") : "", ...(i.etiketter || []).map(t => el("span", "etikett", "#" + t))])];
+}
+
+// Spara en ändring på en eller flera idéer. Syns direkt och tas tillbaka om det inte gick.
+async function andraIde(ids, nytt) {
+  ids = [ids].flat(); const fore = ids.map(id => ({...I.get(id)})); for (const id of ids) Object.assign(I.get(id), nytt); om();
+  const {data, error} = await sb.from("clip_forslag").update(nytt).in("id", ids).select("id");
+  if (error || data?.length !== ids.length) { for (const f of fore) I.set(f.id, f); om(); rost("Gick inte att spara: " + (error?.message || "du saknar behörighet")); return false; }
+  await ladda(); return true;
+}
+async function kasta(ids) {
+  ids = [ids].flat(); const namn = I.get(ids[0])?.titel; const pa = location.hash.startsWith("#ide/"); if (pa) location.hash = "ideer";
+  if (await andraIde(ids, {kastad: new Date().toISOString()})) rost(ids.length > 1 ? `${ids.length} idéer ligger i papperskorgen` : `"${namn}" ligger i papperskorgen`, () => andraIde(ids, {kastad: null}));
+}
+async function raderaIde(ids, b) {
+  b.disabled = true; const {data, error} = await sb.from("clip_forslag").delete().in("id", ids).select("id");
+  if (error || !data?.length) { b.disabled = false; return visaFel(b, "Gick inte att ta bort: " + (error?.message || "försök igen")); }
+  await ladda(); om(); rost(data.length > 1 ? `${data.length} idéer är borta för alltid` : "Idén är borta för alltid");
+}
+const flytta = async (i, lista, steg) => {             // byter plats med grannen i den ordning du ser
+  const n = lista.findIndex(x => x.id === i.id), mal = n + steg; if (mal < 0 || mal >= lista.length) return; const ny = lista.filter(x => x.id !== i.id); ny.splice(mal, 0, i); await nyOrdning(ny, i); };
+async function nyOrdning(ny, i) {
+  const n = ny.indexOf(i), o = x => x.ordning ?? x.plats ?? 1e6 + x.id, fore = ny[n - 1], efter = ny[n + 1];
+  if (fore && efter && o(fore) >= o(efter)) {          // två idéer delar plats: numrera om alla, så att ordningen håller
+    const resten = forslag().filter(x => !ny.includes(x)), svar = await Promise.all([...ny, ...resten].map((x, k) => { x.ordning = k + 1; return sb.from("clip_forslag").update({ordning: k + 1}).eq("id", x.id).select("id"); }));
+    if (svar.some(r => r.error)) rost("Ordningen gick inte att spara helt"); await ladda(); return om();
+  }
+  await andraIde(i.id, {ordning: fore && efter ? (o(fore) + o(efter)) / 2 : fore ? o(fore) + 1 : o(efter) - 1});
+}
+
+const SORT = {egen: "Min ordning", brattom: "Mest bråttom", underlag: "Starkast underlag", nyast: "Nyast", titel: "A till Ö", langd: "Kortast"};
+const VISA = [["att_valja", "Att välja"], ["valda", "Valda"], ["stjarna", "Stjärnmärkta"], ["alla", "Alla"], ["nej", "Bortvalda"], ["korg", "Papperskorg"]];
+const valda = new Set(); let markera = false;
+function urvalIdeer() {
+  const v = vy.ideVisa || "att_valja", q = sokbar(U("ide:sok")).split(/\s+/).filter(Boolean), rang = {starkt: 0, medel: 1, svagt: 2};
+  const l = (v === "korg" ? alla_forslag().filter(i => i.kastad) : forslag()).filter(i => v === "att_valja" ? i.beslut === "ny" : v === "valda" ? i.beslut === "vald" : v === "stjarna" ? i.stjarna : v === "nej" ? i.beslut === "nej" : true)
+    .filter(i => !vy.ideEtikett || (i.etiketter || []).includes(vy.ideEtikett)).filter(i => !vy.ideTema || i.tema === vy.ideTema)
+    .filter(i => { const t = sokbar([i.titel, i.sv, i.varfor, i.krok, ...(i.etiketter || []), ...(i.scener || []).map(s => s.text + " " + s.bild)].join(" ")); return q.every(o => t.includes(o)); });
+  const kvar = i => hogtid(i.tema)?.kvar ?? 999, s = vy.ideSort || "egen";
+  if (s === "brattom") l.sort((a, b) => kvar(a) - kvar(b)); if (s === "underlag") l.sort((a, b) => (rang[a.styrka] ?? 3) - (rang[b.styrka] ?? 3)); if (s === "nyast") l.sort((a, b) => Date.parse(b.skapad || 0) - Date.parse(a.skapad || 0) || b.id - a.id);
+  if (s === "titel") l.sort((a, b) => a.titel.localeCompare(b.titel, "sv")); if (s === "langd") l.sort((a, b) => (a.sekunder || 1e3) - (b.sekunder || 1e3));
+  return l;
+}
+function idekort(i, lista) {
+  const korg = !!i.kastad, k = el("div", "ide" + (i.beslut === "vald" ? " vald" : "") + (korg ? " kast" : "")), dra = !korg && (vy.ideSort || "egen") === "egen" && !markera;
+  const st = knapp("", "stj", () => andraIde(i.id, {stjarna: !i.stjarna})); st.append(ikon("stjarna")); st.setAttribute("aria-pressed", !!i.stjarna); st.setAttribute("aria-label", i.stjarna ? "Ta bort stjärnan" : "Stjärnmärk");
+  let kryss = ""; if (markera) { kryss = el("input"); kryss.type = "checkbox"; kryss.checked = valda.has(i.id); kryss.setAttribute("aria-label", "Markera " + i.titel); kryss.addEventListener("change", () => { kryss.checked ? valda.add(i.id) : valda.delete(i.id); om(); }); }
+  k.append(el("div", "idetopp" + (kryss ? " med" : ""), kryss, el("div", "", el("h3", "", i.titel), i.sv ? el("span", "sub", i.sv) : ""), korg ? "" : st), el("div", "lampor", lampor(i)));
+  if (i.varfor) k.append(el("p", "txt varfor", i.varfor)); if (i.underlag?.[0]) k.append(el("p", "sub txt und", i.underlag[0].text));
+  if (i.kommentar) k.append(el("p", "anm obs", "Din kommentar: " + i.kommentar));
+  if (korg) k.append(el("p", "sub", `Kastades ${nar(i.kastad)}`), el("div", "knappar", knapp("Lägg tillbaka", "main", () => andraIde(i.id, {kastad: null}).then(ok => ok && rost("Idén är tillbaka"))), lank("#ide/" + i.id, "btn", "Läs"), saker("Ta bort för alltid", "fara", b => raderaIde([i.id], b))));
+  else { const n = lista.indexOf(i), upp = knapp("↑", "", () => flytta(i, lista, -1)), ner = knapp("↓", "", () => flytta(i, lista, 1)); upp.disabled = n === 0; ner.disabled = n === lista.length - 1; upp.setAttribute("aria-label", "Flytta upp"); ner.setAttribute("aria-label", "Flytta ner");
+    k.append(el("div", "knappar", lank("#ide/" + i.id, "btn main", i.scener?.length ? "Läs manus" : "Öppna"), i.beslut === "ny" ? knapp("Välj", "", b => besluta(i, "vald", b)) : knapp("Ångra valet", "", b => besluta(i, "ny", b)), knapp("Kasta", "fara", () => kasta(i.id)), ...(dra && lista.length > 1 ? [upp, ner] : []))); }
+  if (dra && matchMedia("(pointer: fine)").matches) { k.draggable = true;
+    k.addEventListener("dragstart", e => { if (e.target.closest?.("a,button")) return; e.dataTransfer.setData("text/plain", String(i.id)); k.classList.add("drar"); }); k.addEventListener("dragend", () => k.classList.remove("drar"));
+    k.addEventListener("dragover", e => { e.preventDefault(); k.classList.add("over"); }); k.addEventListener("dragleave", () => k.classList.remove("over"));
+    k.addEventListener("drop", e => { e.preventDefault(); k.classList.remove("over"); const d = I.get(Number(e.dataTransfer.getData("text/plain"))); if (!d || d.id === i.id || !lista.includes(d)) return; const ny = lista.filter(x => x !== d); ny.splice(ny.indexOf(i), 0, d); nyOrdning(ny, d); }); }
+  return k;
+}
+function ideer(_, m) {
+  const f = forslag(), ant = {att_valja: f.filter(i => i.beslut === "ny").length, valda: f.filter(i => i.beslut === "vald").length, stjarna: f.filter(i => i.stjarna).length, alla: f.length, nej: f.filter(i => i.beslut === "nej").length, korg: I.size - f.length};
+  const lista = el("div"), info = el("p", "sub"), v = vy.ideVisa || "att_valja", etik = [...new Set(f.flatMap(i => i.etiketter || []))].sort(), teman = [...new Set(f.map(i => i.tema).filter(Boolean))];
+  const [l, s] = falt("input", "Sök i titlar och manus", U("ide:sok"), x => { U("ide:sok", x); visa(); }); s.type = "search";
+  const visa = () => { const r = urvalIdeer(); info.textContent = antalIde(r.length); lista.className = r.length ? "idelista" : ""; lista.replaceChildren(...(r.length ? r.map(i => idekort(i, r)) : [tomt(!hamtat ? "Hämtar." : U("ide:sok") || vy.ideEtikett || vy.ideTema ? "Inget passar sökningen." : v === "korg" ? "Papperskorgen är tom. Det du kastar hamnar här, och kan alltid läggas tillbaka." : v === "stjarna" ? "Tryck på stjärnan på en idé, så hamnar den här." : v === "att_valja" ? "Alla idéer är bestämda." : "Inget här än.")])); };
+  visa();
+  const satt = (k, x) => { sattVy(k, x); valda.clear(); om(); };
+  const topp = el("section", "", el("div", "rad", el("h2", "", "Idéer"), info), el("div", "rad", knapp("Ny egen idé", "main", nyIde), ant.att_valja > 1 ? knapp("Snabbval", "", snabbval) : "", f.length > 1 ? knapp("Slumpa", "", () => { const k = f.filter(i => i.beslut !== "nej"); location.hash = "ide/" + k[Math.floor(Math.random() * k.length)].id; }) : "", kan("nya_ideer") ? knapp("Be om nya idéer", "", beOmIdeer) : ""),
+    piller(VISA.map(([id, t]) => [id, `${t} ${ant[id]}`]), v, x => satt("ideVisa", x), "Visa"),
+    el("div", "box", el("div", "falt2", l, valj("Ordning", Object.entries(SORT), vy.ideSort || "egen", x => satt("ideSort", x)), teman.length > 1 ? valj("Tema", [["", "Alla teman"], ...teman.map(t => [t, TEMA[t] || t])], vy.ideTema || "", x => satt("ideTema", x)) : "", etik.length ? valj("Etikett", [["", "Alla etiketter"], ...etik.map(t => [t, "#" + t])], vy.ideEtikett || "", x => satt("ideEtikett", x)) : ""),
+      el("div", "rad", knapp(markera ? "Sluta markera" : "Markera flera", "text", () => { markera = !markera; valda.clear(); om(); }), knapp(vy.tat ? "Visa mer text" : "Visa mindre text", "text", () => { sattVy("tat", !vy.tat); tema(); om(); }), knapp("Ladda ner listan", "text", () => ladda_text(`ideer-${dagkey()}.csv`, csv([["Titel", "Svenska", "Tema", "Beslut", "Stjärna", "Etiketter", "Kommentar", "I papperskorgen"], ...alla_forslag().map(i => [i.titel, i.sv, i.tema, i.beslut, i.stjarna ? "ja" : "", (i.etiketter || []).join(", "), i.kommentar, i.kastad ? "ja" : ""])]), "text/csv")))));
+  if (v === "korg" && ant.korg) topp.append(el("div", "rad", knapp("Lägg tillbaka alla", "", () => andraIde(alla_forslag().filter(i => i.kastad).map(i => i.id), {kastad: null})), saker("Töm papperskorgen", "fara", b => raderaIde(alla_forslag().filter(i => i.kastad).map(i => i.id), b))));
+  const ma = agenter().find(a => a.id === "manusförfattare"); if (igang() && (ma?.nu || ma?.ko?.length)) topp.append(el("div", "not bra", el("b", "", "Manusförfattaren arbetar"), el("span", "txt", ma.nu ? ma.nu.text : `På tur: ${ma.ko[0].titel}`), kan("avbestall_ide") && ma.ko?.length ? el("div", "rad", knapp("Avbeställ det som inte börjat", "", b => skicka({vad: "avbestall_ide"}, b))) : ""));
+  for (const a of vantar.filter(iKo("nya_ideer", "skriv_ide"))) topp.append(el("p", "sub", a.data.vad === "nya_ideer" ? "Din beställning av nya idéer väntar på datorn." : "En beställning av manus väntar på datorn."));
+  const ut = [topp, el("section", "", lista)];
+  if (markera) { const ids = [...valda], kor = (t, cls, fn, min = 1) => { const b = knapp(t, cls, fn); b.disabled = ids.length < min; return b; };
+    ut[1].append(el("div", "fast", el("p", "sub", ids.length ? `${antalIde(ids.length)} markerade` : "Markera de idéer du vill göra något med."), el("div", "rad", v === "korg" ? kor("Lägg tillbaka", "main", () => { valda.clear(); andraIde(ids, {kastad: null}); }) : [kor("Kasta", "fara", () => { valda.clear(); kasta(ids); }), kor("Stjärnmärk", "", () => { valda.clear(); andraIde(ids, {stjarna: true}); }), kor("Nej tack", "", () => { valda.clear(); andraIde(ids, {beslut: "nej"}); }), (() => { const b = kor("Jämför", "", () => { valda.clear(); markera = false; location.hash = "jamfor/" + ids.join("-"); }, 2); if (ids.length > 3) b.disabled = true; return b; })()]))); }
+  return ut;
+}
+async function besluta(i, beslut, b) {
+  const kommentar = (U(`ide${i.id}`) ?? i.kommentar ?? "").trim(), fore = i.beslut; if (b) b.disabled = true;
+  if (await andraIde(i.id, {beslut, kommentar})) { U(`ide${i.id}`, null); om(); if (beslut !== fore) rost(beslut === "vald" ? `"${i.titel}" är vald` : beslut === "nej" ? `Nej tack till "${i.titel}"` : "Valet är ångrat", () => andraIde(i.id, {beslut: fore})); } else if (b?.isConnected) b.disabled = false;
+}
+
+// Finns något liknande redan? Jämför med egna idéer, videor och konkurrenternas titlar.
+const SMAORD = new Set("a an the of to in on is are was if what why how when you your happens happen never do does and or i it her his with for at as en ett den det som och att av på vad varför hur när du din".split(" "));
+const orden = t => new Set(sokbar(t).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(o => o.length > 2 && !SMAORD.has(o)).map(o => o.replace(/(ing|ed|es|s)$/, "")));
+function likatitlar(titel, utom) {
+  const a = orden(titel); if (!a.size) return [];
+  const mot = [...alla_forslag().filter(i => i.id !== utom).map(i => [i.titel, i.kastad ? "i papperskorgen" : "bland idéerna", "#ide/" + i.id]), ...videor().map(v => [v.titel, "egen video", "#video/" + v.id]), ...[...S.values()].flatMap(s => (s.rapport?.videor || []).map(v => [v.titel || "", s.rapport.namn, v.id]))];
+  return mot.map(([t, var_, h]) => { const b = orden(t), g = [...a].filter(o => b.has(o)).length; return [g / Math.max(1, Math.min(a.size, b.size)), t, var_, h, g]; }).filter(x => x[0] >= 0.6 && (x[4] > 1 || Math.min(a.size, orden(x[1]).size) === 1)).sort((x, y) => y[0] - x[0]).slice(0, 4);
+}
+function titelkoll(ut, titel, utom) {
+  titel = titel.trim(); if (!titel) return ut.replaceChildren(); const l = likatitlar(titel, utom);
+  ut.replaceChildren(el("p", "sub", `${titel.length} tecken. ${titel.length > 100 ? "YouTube tar högst 100." : titel.length > 45 ? "Lång titel, slutet kan klippas bort i mobilen." : "Bra längd."}`),
+    l.length ? el("div", "not", el("b", "", "Det här liknar något som finns"), el("ul", "", l.map(x => { const a = lank(/^(#|https:)/.test(x[3] || "") ? x[3] : "#ideer", "", x[1]); if (/^https/.test(x[3])) { a.target = "_blank"; a.rel = "noopener"; } return el("li", "", a, " (" + x[2] + ")"); }))) : el("p", "sub", "Ingen liknande titel bland idéerna, dina videor eller de konton Spanaren läst."));
+}
+function nyIde(mall) {
+  if (document.querySelector("dialog")) return; if (mall?.titel) { U("ny:titel", mall.titel); U("ny:sv", mall.sv || ""); }
+  const f = el("form", "platta"), koll = el("div", "platta"), [l1, t] = falt("input", "Titel, helst på engelska som i videon", U("ny:titel"), x => { U("ny:titel", x); titelkoll(koll, x); }), [l2, s] = falt("textarea", "Vad ska hända? Skriv fritt", U("ny:sv"), x => U("ny:sv", x)), [l3, e] = falt("input", "Etiketter, med komma mellan (valfritt)", U("ny:etik"), x => U("ny:etik", x));
+  t.required = true; t.maxLength = 120; s.maxLength = 4000; let te = "alltid"; const b = el("button", "main", "Spara idén"); titelkoll(koll, t.value);
+  f.append(l1, koll, l2, el("div", "falt2", valj("Tema", Object.entries(TEMA), te, x => { te = x; }), l3), el("div", "rad", b)); const d = dialog("Ny egen idé", f); t.focus();
+  f.addEventListener("submit", async ev => { ev.preventDefault(); if (!t.value.trim()) return; b.disabled = true;
+    const {error} = await sb.from("clip_forslag").insert({data: {titel: t.value.trim(), sv: s.value.trim(), tema: te}, etiketter: etiketter(e.value), stjarna: false, egen: true});
+    if (error) { b.disabled = false; return visaFel(b, "Gick inte att spara: " + error.message); }
+    for (const k of ["ny:titel", "ny:sv", "ny:etik"]) U(k, null); d.close(); await ladda(); sattVy("ideVisa", "att_valja"); om(); rost("Idén är sparad"); });
+}
+const etiketter = t => [...new Set(t.split(",").map(x => x.trim().replace(/^#/, "").toLowerCase().slice(0, 24)).filter(Boolean))].slice(0, 12);
+function beOmIdeer() {
+  let te = "alltid", n = "3"; const b = knapp("Skicka till Manusförfattaren", "main", async b => { if (await skicka({vad: "nya_ideer", tema: te, antal: Number(n)}, b)) { d.close(); rost("Skickat. Idéerna dyker upp här när de är klara."); } });
+  const d = dialog("Be om nya idéer", el("div", "platta", el("p", "txt", "Manusförfattaren på datorn skriver nya idéer med manus och jämför med allt som redan finns, även det du kastat. Det tar några minuter och drar av din Claude-prenumeration."), el("div", "falt2", valj("Tema", [["alltid", "Funkar alltid"], ["jul", "Jul"], ["nyår", "Nyår"], ["blandat", "Blandat"]], te, x => { te = x; }), valj("Antal", ["1", "2", "3", "5"].map(x => [x, x]), n, x => { n = x; })), el("div", "rad", b)));
+}
+
+// Snabbval: en idé i taget. Svep eller tryck.
+function snabbval() {
+  const ko = nyaIdeer(); if (!ko.length || document.querySelector("dialog")) return; let n = 0; const ruta_ = el("div", "platta"), gjort = {vald: 0, kast: 0}; let d = null;
+  const nasta = () => { n++; visa(); };
+  const visa = () => { const i = ko[n]; if (!i) return ruta_.replaceChildren(el("p", "txt", `Klart. ${gjort.vald} valda och ${gjort.kast} kastade. Allt går att ångra under Idéer.`), el("div", "rad", knapp("Stäng", "main", () => d.close())));
+    const v = b => { gjort.vald++; andraIde(i.id, {beslut: "vald"}); nasta(); }, k = () => { gjort.kast++; andraIde(i.id, {kastad: new Date().toISOString()}); nasta(); };
+    const kortet = el("div", "platta", el("p", "sub", `${n + 1} av ${ko.length}`), el("h2", "", i.titel), el("p", "sub", i.sv || ""), el("div", "lampor", lampor(i)), i.krok ? el("p", "txt", el("b", "", "Krok: "), i.krok) : "", i.varfor ? el("p", "txt", i.varfor) : ""); kortet.style.touchAction = "pan-y";
+    let x0 = null; kortet.addEventListener("pointerdown", e => { x0 = e.clientX; }); kortet.addEventListener("pointermove", e => { if (x0 !== null) kortet.style.transform = `translateX(${e.clientX - x0}px)`; });
+    const slapp = e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; kortet.style.transform = ""; if (dx > 110) v(); else if (dx < -110) k(); }; kortet.addEventListener("pointerup", slapp); kortet.addEventListener("pointercancel", () => { x0 = null; kortet.style.transform = ""; });
+    ruta_.replaceChildren(kortet, el("div", "fast", el("div", "rad", knapp("Kasta", "fara", k), knapp("Hoppa över", "", nasta), knapp("Välj", "main", v)))); };
+  visa(); d = dialog("Snabbval", el("p", "sub", "Svep åt höger för att välja och åt vänster för att kasta."), ruta_);
+}
+
+// Jämför två eller tre idéer sida vid sida
+function jamfor(ids) {
+  const l = (ids || "").split("-").map(x => I.get(Number(x))).filter(Boolean);
+  if (l.length < 2) return el("section", "", lank("#ideer", "", "‹ Idéer"), tomt("Markera två eller tre idéer och tryck Jämför."));
+  return el("section", "", lank("#ideer", "", "‹ Idéer"), el("h2", "", "Jämför"), el("div", "jamfor", l.map(i => el("div", "box", el("h3", "", i.titel), el("p", "sub", i.sv || ""), el("div", "lampor", lampor(i)), i.krok ? el("p", "txt", el("b", "", "Krok: "), i.krok) : "", i.varfor ? el("p", "txt", el("b", "", "För: "), i.varfor) : "", i.risk ? el("p", "txt", el("b", "", "Emot: "), i.risk) : "",
+    i.underlag?.length ? el("ul", "", i.underlag.map(kalla)) : "", el("p", "sub", [i.sekunder ? `${i.sekunder} s` : "", i.scener?.length ? `${i.scener.length} scener` : "inget manus", i.kvar?.length ? `${i.kvar.length} saker att kolla` : ""].filter(Boolean).join(", ")), el("div", "knappar", lank("#ide/" + i.id, "btn", "Läs"), i.beslut === "vald" ? "" : knapp("Välj", "main", b => besluta(i, "vald", b)), i.kastad ? "" : knapp("Kasta", "fara", () => andraIde(i.id, {kastad: new Date().toISOString()})))))));
+}
+
+// --- en idé --------------------------------------------------------------------------------------------------
+// Text med länk till källan
+const kalla = x => el("li", "txt", x.text, x.lank ? [" ", (() => { const a = lank(/^https:/.test(x.lank) ? x.lank : "#", "", /instagram/.test(x.lank) ? "Se videon" : "Källa"); a.target = "_blank"; a.rel = "noopener"; return a; })()] : "");
+const manustext = i => [i.titel, i.sv, "", i.krok ? "Krok: " + i.krok + "\n" : "", ...(i.scener || []).map(s => `${tid(s.fran)} till ${tid(s.till)}  [${s.hud}]\nBild: ${s.bild}\nText i bild: ${s.text}\nLjud: ${s.ljud}\n`), i.fakta?.length ? "Fakta:\n" + i.fakta.map(f => `- ${f.text}${f.lank ? " " + f.lank : ""}`).join("\n") : ""].join("\n").trim();
+function grannide(steg) { const id = Number(location.hash.split("/")[1]), l = forslag(), n = l.findIndex(i => i.id === id); if (n >= 0) location.hash = "ide/" + l[(n + steg + l.length) % l.length].id; }
+const KLARLISTA = ["Alla fakta och källor är kollade", "Titeln är unik och går att läsa på en sekund", "Kroken syns inom två sekunder", "Bild och ljud är lika långa", "Texten går att läsa i mobilen", "Miniatyr eller första bild är vald", "Text och hashtags är skrivna", "Du har godkänt filmen"];
+function checklista(nyckel, rader, rubrik) {
+  const klara = new Set(pan("checklista", {})[nyckel] || []), n = rader.filter(r => klara.has(r)).length;
+  return el("div", "box", el("div", "rad", el("h3", "", rubrik), el("span", "lamp" + (n === rader.length ? " jobbar" : ""), `${n} av ${rader.length}`)), el("div", "", rader.map(r => { const k = el("input"); k.type = "checkbox"; k.checked = klara.has(r); k.addEventListener("change", () => andraPan("checklista", {}, d => { const s = new Set(d[nyckel] || []); k.checked ? s.add(r) : s.delete(r); d[nyckel] = [...s]; return d; })); return el("label", "kryss" + (k.checked ? " klar" : ""), k, el("span", "txt", r)); })));
+}
+function sidIde(id) {
+  const i = I.get(Number(id)), bak = lank("#ideer", "", "‹ Idéer");
+  if (!i) return el("section", "", bak, el("div", "box", el("p", "sub", hamtat ? "Idén finns inte." : "Hämtar.")));
+  const st = knapp("", "stj", () => andraIde(i.id, {stjarna: !i.stjarna})); st.append(ikon("stjarna")); st.setAttribute("aria-pressed", !!i.stjarna); st.setAttribute("aria-label", "Stjärnmärk");
+  const koll = el("div", "platta"); titelkoll(koll, i.titel, i.id);
+  const [l, f] = falt("textarea", "Något du vill ändra? (valfritt)", U(`ide${i.id}`) ?? i.kommentar, t => U(`ide${i.id}`, t)); f.maxLength = 1000;
+  const [le, fe] = falt("input", "Etiketter, med komma mellan", U(`etik${i.id}`) ?? (i.etiketter || []).join(", "), t => U(`etik${i.id}`, t));
+  const plan = pan("kalender", []).find(x => x.ide === i.id), h = hogtid(i.tema), har = !!i.scener?.length;
+  const val = el("div", "box", l, el("div", "rad", i.beslut === "vald" ? knapp("Spara kommentaren", "main", b => besluta(i, "vald", b)) : knapp("Gör den här", "main", b => besluta(i, "vald", b)),
+      i.beslut === "ny" ? knapp("Nej tack", "", b => besluta(i, "nej", b)) : knapp("Ångra valet", "", b => besluta(i, "ny", b)), i.kastad ? "" : knapp("Kasta idén", "fara", () => kasta(i.id))),
+    el("p", "sub txt", BYGGE[i.bygge?.status] ? `${BYGGE[i.bygge.status]}. ${i.bygge.text || ""}` : i.beslut === "vald" ? "Vald. Skriv till Claude i chatten att bygget ska börja. Knappen sparar bara valet." : "Valet sparas här. Skriv sedan till Claude i chatten, så byggs videon."),
+    el("div", "rad", el("div", "platta", le), knapp("Spara etiketterna", "", async () => { if (await andraIde(i.id, {etiketter: etiketter(fe.value)})) { U(`etik${i.id}`, null); om(); rost("Etiketterna är sparade"); } })));
+  const ut = [el("section", "", el("div", "rad", bak, knapp("‹ Förra", "text", () => grannide(-1)), knapp("Nästa ›", "text", () => grannide(1))), i.kastad ? el("div", "not", el("b", "", "Ligger i papperskorgen"), el("div", "rad", knapp("Lägg tillbaka", "", () => andraIde(i.id, {kastad: null})))) : "",
+    el("div", "idetopp", el("h2", "", i.titel), st), i.sv ? el("p", "sub txt anteckning", i.sv) : "", el("div", "lampor", lampor(i)),
+    el("div", "knappar", har ? knapp("Provspela", "main", () => provspela(i)) : "", har ? knapp("Kopiera manuset", "", b => kopiera(manustext(i), b)) : "", har ? knapp("Ladda ner", "", () => ladda_text(i.titel.replace(/[^\w -]/g, "") + ".txt", manustext(i))) : "", knapp("Skriv ut", "", () => print()), knapp("Kopiera länken", "", b => kopiera(location.href, b)), lank("#kalender/" + (plan?.datum || (h && h.kvar >= 0 && h.kvar < 60 ? h.dag : dagkey())) + "?" + i.id, "btn", plan ? `Planerad ${omDagar(dagarTill(plan.datum))}` : "Planera in"), i.egen ? knapp("Gör en kopia att ändra", "", () => nyIde(i)) : ""))];
+  if (!har) ut.push(el("section", "", el("h2", "", "Manus"), el("div", "box", el("p", "txt", "Idén har inget manus än."), kan("skriv_ide") ? el("div", "rad", knapp("Låt Manusförfattaren skriva", "main", b => skicka({vad: "skriv_ide", forslag: i.id}, b).then(ok => ok && rost("Skickat till Manusförfattaren")))) : el("p", "sub", "Skriv till Claude i chatten så får idén manus och källor.")), el("div", "box", koll)));
+  if (i.varfor || i.underlag?.length) ut.push(el("section", "", el("h2", "", "Varför den kan funka"), el("div", "box", i.varfor ? el("p", "txt", i.varfor) : "", el("ul", "", (i.underlag || []).map(kalla)), i.risk ? el("div", "not", el("b", "", "Det som talar emot"), el("span", "txt", i.risk)) : "")));
+  if (har) { const kick = s => /SMÄLL|REFRÄNGEN/.test(s.bild), rem = el("div", "remsa", i.scener.map(s => { const x = el("i", kick(s) ? "kick" : ""); x.style.flex = s.till - s.fran; return medTips(x, `${tid(s.fran)} ${s.hud}`); })); rem.setAttribute("aria-hidden", "true");
+    ut.push(el("section", "", el("h2", "", "Manus"), i.krok ? el("p", "txt", el("b", "", "Krok: "), i.krok) : "", el("p", "sub txt", `${i.sekunder} sekunder, byggt på vår egen låt. Gula scener är där låten slår till och bilden ska få en kick. Texten i pixelstil står i videon.`), rem,
+      el("div", "lista", i.scener.map(s => el("div", "manus" + (kick(s) ? " kick" : ""), el("span", "nar", `${tid(s.fran)} till ${tid(s.till)}`), el("span", "hud", "▶▶ " + s.hud), el("p", "txt", s.bild), el("p", "skylt", s.text), el("p", "sub", "Ljud: " + s.ljud))))), el("div", "box", koll)); }
+  if (i.fakta?.length || i.kvar?.length) ut.push(el("section", "", el("h2", "", "Fakta och källor"), el("div", "box", el("ul", "", (i.fakta || []).map(kalla))), i.kvar?.length ? checklista("kvar:" + i.id, i.kvar, "Ska kollas innan den byggs") : ""));
+  if (i.beslut === "vald") ut.push(el("section", "", el("h2", "", "Innan den läggs ut"), checklista("klar:" + i.id, KLARLISTA, "Checklista")));
+  ut.push(el("section", "", el("h2", "", "Ditt val"), val)); return ut;
+}
+
+// Provspela: manuset i rätt tempo, med hud och skylt som i videon
+function provspela(i) {
+  const prov = el("div", "prov"), hud = el("span", "hud"), sk = el("p", "skylt"), bild_ = el("p", ""), stap = el("i"), klocka_ = el("b", "", "0:00"), langd = i.scener.at(-1).till; let t = 0, sist = null, gar = true, fart = 1, takt = 0, nr = -1, takten = false;
+  prov.append(hud, sk, bild_); const paus = knapp("Pausa", "main", () => { gar = !gar; if (gar && t >= langd) t = 0; paus.textContent = gar ? "Pausa" : "Spela"; }), far = knapp("Fart 1x", "", () => { fart = fart === 1 ? 1.5 : fart === 1.5 ? 2 : fart === 2 ? 0.5 : 1; far.textContent = `Fart ${tal(fart)}x`; }), ta = knapp("Takt av", "", () => { takten = !takten; ta.textContent = takten ? "Takt på" : "Takt av"; });
+  const r = el("input"); r.type = "range"; r.min = 0; r.max = langd; r.step = 0.1; r.setAttribute("aria-label", "Tid"); r.addEventListener("input", () => { t = Number(r.value); rit(); });
+  const rit = () => { const n = i.scener.findIndex(s => t >= s.fran && t < s.till), s = i.scener[n]; klocka_.textContent = `${tid(t)} av ${tid(langd)}`; r.value = t; if (s && n !== nr) { nr = n; hud.textContent = "▶▶ " + s.hud; sk.textContent = s.text; bild_.textContent = s.bild; prov.classList.toggle("kick", /SMÄLL|REFRÄNGEN/.test(s.bild)); if (takten && gar) pling([330, 660]); } };
+  let pa = true; const slag = nu => { if (!pa) return; if (sist && gar) { t += (nu - sist) / 1000 * fart; const b = Math.floor(t / 0.375); if (takten && b !== takt) { takt = b; pling([b % 4 ? 220 : 330]); } if (t >= langd) { t = langd; gar = false; paus.textContent = "Spela igen"; } rit(); } sist = nu; requestAnimationFrame(slag); };
+  const d = dialog("Provspela", el("div", "platta", el("p", "sub", "Så här länge syns varje skylt. Hinner du läsa? Bilden är bara manusets text."), prov, el("div", "rad", klocka_), r, el("div", "rad", paus, far, ta))); d.vidStang = () => { pa = false; }; rit(); requestAnimationFrame(slag);
+}
