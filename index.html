@@ -79,7 +79,12 @@ ul{margin:0;padding-left:20px;display:grid;gap:6px}
 .tom{color:var(--muted);padding:16px 14px}
 .login{max-width:380px;margin:10vh auto 0}
 footer{max-width:720px;margin:0 auto;padding:0 16px 100px;font-size:13px;color:var(--muted);text-align:center;line-height:1.7}footer a{color:inherit}
+.ide{display:grid;gap:10px;padding:16px 14px}.ide h3{font:400 24px/1.1 var(--pix)}.ide.vald{background:var(--brosk-l)}
+.manus{padding:14px;display:grid;gap:4px 14px}.manus .nar{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14.5px}
+.manus.kick{background:var(--fett-l)}.skylt{font:400 21px/1.15 var(--pix);overflow-wrap:anywhere}.hud{justify-self:start;background:var(--ink);color:#fff;font:400 17px/1.3 var(--pix);padding:1px 8px;border-radius:3px}
+@media(max-width:899px){nav a{font-size:13px;gap:3px}}
 @media(min-width:900px){
+ .manus{grid-template-columns:96px 1fr}.manus .nar{grid-row:1/5}.manus>:not(.nar){grid-column:2}
  .wrap{padding-bottom:48px}nav{position:static;border:0;background:none;gap:4px;margin-bottom:24px;border-bottom:2px solid var(--ink)}
  nav a{flex:none;padding:0 16px;min-height:48px;font-size:16px;border-top:0;border-bottom:4px solid transparent}nav a[aria-current=page]{border-bottom-color:var(--artar)}
  main.tva{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}main.tva>.hel{grid-column:1/-1}
@@ -104,7 +109,7 @@ footer{max-width:720px;margin:0 auto;padding:0 16px 100px;font-size:13px;color:v
       <div class="brand"><img class="fig" src="figurer/rod_blodkropp.png" alt=""><div><h1 id="namn">Pixelstudion</h1><div class="live" id="live">Hämtar</div></div></div>
     </header>
     <nav id="nav" aria-label="Sidor">
-      <a href="#studio">Studio<span class="antal" id="nStudio" hidden></span></a><a href="#videor">Videor</a><a href="#spanare">Spanare</a>
+      <a href="#studio">Studio<span class="antal" id="nStudio" hidden></span></a><a href="#ideer">Idéer<span class="antal" id="nIdeer" hidden></span></a><a href="#videor">Videor</a><a href="#spanare">Spanare</a>
       <a href="#logg">Logg</a><a href="#system">System</a>
     </nav>
     <div id="lage"></div>
@@ -151,7 +156,7 @@ const LADDA_UPP = {youtube: "https://www.youtube.com/upload", instagram: "https:
 
 let jag = null, klocka = null, P = null, statusTid = null, kvoter = [], hamtat = false, lasfel = "";
 let vantar = [];                       // knapptryck som datorn inte hämtat än
-const V = new Map(), S = new Map();    // videor och spaningar
+const V = new Map(), S = new Map(), I = new Map();    // videor, spaningar och videoförslag
 let LOGG = [];
 
 // --- utkast: det du skriver ligger kvar även om du byter sida eller stänger fliken ---
@@ -187,7 +192,7 @@ async function synka(tabell, karta) {     // hämtar bara rader som ändrats
   const nya = data.filter(r => karta.get(r.id)?._tid !== r.updated_at).map(r => r.id);
   if (!nya.length) return;
   const svar = await sb.from(tabell).select("*").in("id", nya); if (svar.error) throw svar.error;
-  for (const r of svar.data) karta.set(r.id, {...r.data, id: r.id, _tid: r.updated_at});
+  for (const r of svar.data) karta.set(r.id, {...r.data, id: r.id, beslut: r.beslut, kommentar: r.kommentar, _tid: r.updated_at});
 }
 let laddar = false;
 async function ladda() {
@@ -197,7 +202,7 @@ async function ladda() {
       sb.from("clip_status").select("updated_at,pixel:data->pixel,kvoter:data->kvoter").eq("id", 1).maybeSingle(),
       sb.from("clip_actions").select("id,data,created_at").eq("action", "pixel").order("id"),
       sb.from("clip_events").select("*").in("agent", Object.keys(AGENTER)).order("id", {ascending: false}).limit(120),
-      synka("clip_videor", V), synka("clip_spaningar", S)]);
+      synka("clip_videor", V), synka("clip_spaningar", S), synka("clip_forslag", I)]);
     for (const r of [st, akt, ev]) if (r.error) throw r.error;
     P = st.data?.pixel || null; statusTid = st.data ? Date.parse(st.data.updated_at) : null; kvoter = st.data?.kvoter || [];
     vantar = akt.data; LOGG = ev.data; hamtat = true; lasfel = "";
@@ -233,21 +238,24 @@ const dator = () => statusTid ? (Date.now() - statusTid) / 1000 : Infinity;
 const igang = () => dator() < 120;
 const dinTur = v => v.fel || DU[v.status];
 const videor = () => [...V.values()].sort((a, b) => b.id - a.id);
+const forslag = () => [...I.values()].sort((a, b) => a.plats - b.plats);
+const nyaIdeer = () => forslag().filter(i => i.beslut === "ny");
 
 let senast = "", sidnyckel = "", spelare = null;
 function rita() {
   const [sida, arg] = (decodeURIComponent(location.hash.slice(1)) || "studio").split("/");
-  const flik = sida === "video" ? "videor" : sida === "agent" ? "studio" : sida;
+  const flik = sida === "video" ? "videor" : sida === "agent" ? "studio" : sida === "ide" ? "ideer" : sida;
   for (const a of $("nav").children) a.getAttribute("href") === "#" + flik ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   $("namn").textContent = P?.namn || "Pixelstudion"; document.title = P?.namn ? P.namn + " · studio" : "Pixelstudion";
   $("live").className = "live" + (igang() ? "" : " av");
   $("live").replaceChildren(el("b", "", !hamtat ? "Hämtar" : igang() ? "Datorn är igång" : "Datorn är inte igång"));
   const n = videor().filter(dinTur).length; $("nStudio").hidden = !n; $("nStudio").textContent = n;
+  const ni = nyaIdeer().length; $("nIdeer").hidden = !ni; $("nIdeer").textContent = ni;
   ritaLage();
-  const bygg = {studio, videor: sidVideor, video: sidVideo, agent: sidAgent, spanare, logg, system}[sida] || studio;
+  const bygg = {studio, ideer, ide: sidIde, videor: sidVideor, video: sidVideo, agent: sidAgent, spanare, logg, system}[sida] || studio;
   // Bygg bara om sidan när något ändrats, och aldrig medan du skriver
   const nyckel = JSON.stringify([sida, arg, P && {...P, agenter: P.agenter.map(a => ({...a, nu: a.nu && {...a.nu, sedan: 0, tyst: 0}}))},
-    [...V.values()].map(v => [v.id, v._tid]), [...S.values()].map(v => [v.id, v._tid]), vantar.map(a => a.id), LOGG[0]?.id, kvoter, hamtat, igang()]);
+    [...V.values()].map(v => [v.id, v._tid]), [...S.values()].map(v => [v.id, v._tid]), [...I.values()].map(v => [v.id, v._tid]), vantar.map(a => a.id), LOGG[0]?.id, kvoter, hamtat, igang()]);
   const bytt = sidnyckel !== sida + "/" + arg;
   if (!bytt && nyckel === senast) return;
   const f = document.activeElement;
@@ -302,6 +310,7 @@ function studio(_, m) {
   const tur = videor().filter(dinTur);
   const a = el("section", "", el("h2", "", "Din tur"), tur.length ? el("div", "lista tur", tur.map(videorad))
     : el("div", "box", el("p", "sub", !hamtat ? "Hämtar." : "Inget väntar på dig. Ge agenterna ett nytt ämne här under.")));
+  if (nyaIdeer().length) a.append(el("div", "lista tur", ideerad()));
   a.append(nyVideo("ny"));
   const b = el("section", "", el("h2", "", "Agenterna"), el("div", "lista", (P?.agenter || Object.keys(AGENTER).map(id => ({id, namn: STDNAMN[id], ko: []}))).map(agentrad)));
   return [a, b];
@@ -328,7 +337,7 @@ function sidAgent(id) {
   if (a.idag !== undefined) b.append(el("p", "sub", `Klara jobb i dag: ${a.idag}`));
   const ut = [el("section", "", lank("#studio", "", "‹ Studion"), el("div", "rad", f, el("div", "", el("h2", "", a.namn))), el("p", "txt", AGENTER[id][1]), b)];
   if (id === "konkurrentspanare") ut[0].append(el("div", "rad", lank("#spanare", "btn main", "Ge Spanaren en länk")));
-  if (id === "manusförfattare") ut.push(nyVideo("ny"));
+  if (id === "manusförfattare") { if (I.size) ut[0].append(el("div", "lista tur", ideerad())); ut.push(nyVideo("ny")); }
   ut.push(el("section", "", el("h2", "", "Vad agenten har gjort"), loggrader(LOGG.filter(e => e.agent === id))));
   return ut;
 }
@@ -485,6 +494,47 @@ const ladda_ner = v => async b => {
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({files: [fil]})) { FILER[v.filer.video] = fil; b.textContent = "Spara eller dela videon"; return; }
   const a = lank(URL.createObjectURL(fil)); a.download = fil.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
+
+// --- Manusförfattarens videoförslag ---------------------------------------------------------------------------
+const TEMA = {jul: "Jul", "nyår": "Nyår", alltid: "Funkar alltid"}, UNDERLAG = {starkt: "Starkt underlag", medel: "Medelstarkt underlag", svagt: "Svagt underlag"};
+const BESLUT = {vald: "Vald", nej: "Nej tack"};
+function ideerad() {
+  const nya = nyaIdeer().length, f = el("img", "fig"); f.src = "figurer/nervsignal.png"; f.alt = ""; f.style.cssText = "width:42px;height:42px";
+  return lank("#ideer", "rad-l", f, el("div", "", el("h3", "", nya ? `${nya} videoförslag att välja bland` : "Alla videoförslag"), el("p", "sub", "Fullt manus, underlag och källor")), el("span", "pil", "›"));
+}
+const lampor = i => el("div", "rad", el("span", "lamp" + (i.tema === "alltid" ? "" : " du"), TEMA[i.tema] || i.tema), el("span", "lamp" + (i.styrka === "starkt" ? " jobbar" : ""), UNDERLAG[i.styrka] || i.styrka),
+  BESLUT[i.beslut] ? el("span", "lamp" + (i.beslut === "nej" ? " fel" : " jobbar"), BESLUT[i.beslut]) : "");
+// Text med länk till källan
+const kalla = x => el("li", "txt", x.text, x.lank ? [" ", (() => { const a = lank(x.lank, "", /instagram/.test(x.lank) ? "Se videon" : "Källa"); a.target = "_blank"; a.rel = "noopener"; return a; })()] : "");
+function ideer() {
+  const alla = forslag(), kvar = alla.filter(i => i.beslut !== "nej"), nej = alla.filter(i => i.beslut === "nej");
+  const kort = i => el("div", "ide" + (i.beslut === "vald" ? " vald" : ""), el("h3", "", `${i.plats}. ${i.titel}`), el("p", "sub", i.sv), lampor(i), el("p", "txt", i.varfor),
+    el("p", "sub txt", i.underlag[0].text), el("div", "rad", lank("#ide/" + i.id, "btn main", "Läs manus och underlag")));
+  const ut = [el("section", "hel", el("h2", "", "Videoförslag"), el("p", "sub txt", "Jul och nyår ligger först, för de har bråttom. Visningarna kommer från Spanarens rapport om 8bit_sciences. De visar vad som gått bra för dem och lovar inget för oss."),
+    kvar.length ? el("div", "lista", kvar.map(kort)) : el("div", "box", el("p", "sub", hamtat ? "Inga förslag just nu." : "Hämtar.")))];
+  if (nej.length) { const d = el("details", "", el("summary", "", `Bortvalda (${nej.length})`), el("div", "lista", nej.map(kort))); d.dataset.id = "nej"; ut.push(d); }
+  return ut;
+}
+async function besluta(i, beslut, b) {
+  b.disabled = true; const kommentar = (U(`ide${i.id}`) ?? i.kommentar ?? "").trim();
+  const {data, error} = await sb.from("clip_forslag").update({beslut, kommentar}).eq("id", i.id).select("id");
+  if (error || !data?.length) { b.disabled = false; return visaFel(b, "Gick inte att spara: " + (error?.message || "du saknar behörighet")); }
+  U(`ide${i.id}`, null); document.activeElement?.blur?.(); await ladda();
+}
+function sidIde(id) {
+  const i = I.get(Number(id)), bak = lank("#ideer", "", "‹ Idéer");
+  if (!i) return el("section", "", bak, el("div", "box", el("p", "sub", hamtat ? "Förslaget finns inte." : "Hämtar.")));
+  const [l, f] = falt("textarea", "Något du vill ändra? (valfritt)", U(`ide${i.id}`) ?? i.kommentar, t => U(`ide${i.id}`, t)); f.maxLength = 1000;
+  const val = el("div", "box", l, el("div", "rad", i.beslut === "vald" ? knapp("Spara kommentaren", "main", b => besluta(i, "vald", b)) : knapp("Gör den här", "main", b => besluta(i, "vald", b)),
+      i.beslut === "ny" ? knapp("Nej tack", "", b => besluta(i, "nej", b)) : knapp("Ångra valet", "", b => besluta(i, "ny", b))),
+    el("p", "sub txt", i.beslut === "vald" ? "Vald. Skriv i chatten när bygget kan börja, det startar inte av sig själv." : "Valet sparas här. Videon byggs sedan i 3D av Claude, och det behöver din dator."));
+  return [el("section", "", bak, el("h2", "", i.titel), el("p", "sub", i.sv), lampor(i)),
+    el("section", "", el("h2", "", "Varför den kan funka"), el("div", "box", el("p", "txt", i.varfor), el("ul", "", i.underlag.map(kalla)), el("div", "not", el("b", "", "Det som talar emot"), el("span", "txt", i.risk)))),
+    el("section", "", el("h2", "", "Manus"), el("p", "txt", el("b", "", "Krok: "), i.krok), el("p", "sub txt", `${i.sekunder} sekunder, byggt på vår egen låt. Gula scener är där låten slår till och bilden ska få en kick. Texten i pixelstil står i videon.`),
+      el("div", "lista", i.scener.map(s => el("div", "manus" + (/SMÄLL|REFRÄNGEN/.test(s.bild) ? " kick" : ""), el("span", "nar", `${tid(s.fran)} till ${tid(s.till)}`), el("span", "hud", "▶▶ " + s.hud), el("p", "txt", s.bild), el("p", "skylt", s.text), el("p", "sub", "Ljud: " + s.ljud))))),
+    el("section", "", el("h2", "", "Fakta och källor"), el("div", "box", el("ul", "", i.fakta.map(kalla)), i.kvar?.length ? el("div", "not", el("b", "", "Ska kollas innan den byggs"), el("ul", "", i.kvar.map(x => el("li", "txt", x)))) : "")),
+    el("section", "", el("h2", "", "Ditt val"), val)];
+}
 
 // --- Spanaren ----------------------------------------------------------------------------------------------
 function spanare() {
