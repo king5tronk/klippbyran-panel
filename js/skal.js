@@ -19,6 +19,8 @@ const SIDOR = () => ({
   kalender: ["Kalender", "När varje video ska ut", kalender],
   planering: ["Planering", "Mål, att göra, anteckningar och texter", planering],
   konkurrenter: ["Konkurrenter", "Vad som gått bäst för andra kanaler", konkurrenter],
+  framsteg: ["Framsteg", "Veckan som gått och dina troféer", framsteg],
+  verktyg: ["Verktyg", "Kanalens namn, titelbyggare, genvägar och kostnader", verktyg],
   spanare: ["Spanare", "Läs ett nytt konto eller inlägg", spanare],
   logg: ["Logg", "Allt agenterna har gjort", logg],
   system: ["System", "Utseende, notiser, säkerhetskopia och kontakt", system],
@@ -56,7 +58,7 @@ document.addEventListener("focusout", () => setTimeout(() => jag && rita(), 50))
 
 function ritaLive() {
   $("live").className = "live" + (igang() ? "" : " av");
-  const s = !hamtat ? "Hämtar" : igang() ? `Datorn är igång, ${hur(dator())} sedan` : "Datorn är inte igång";
+  const s = !hamtat ? "Hämtar" : igang() ? innerWidth < 600 ? `Igång, ${hur(dator())} sedan` : `Datorn är igång, ${hur(dator())} sedan` : "Datorn är inte igång";
   if ($("live").textContent !== s) $("live").replaceChildren(el("b", "", s));
 }
 // Klockan som tickar varje sekund. Element med data-fran visar hur länge sedan det var.
@@ -91,10 +93,10 @@ function snabbsok() {
   const [l, f] = falt("input", "Sök efter en sida, idé, video, agent eller händelse", "", () => visa()), ut = el("div", "traff"); f.type = "search"; f.autocomplete = "off";
   const d = dialog("Sök", l, ut); let vald = 0, rader = [];
   const allt = [...Object.entries(SIDOR()).map(([id, [n, t]]) => [n, "Sida", "#" + id, t]),
-    ["Ny egen idé", "Gör", () => { location.hash = "ideer"; setTimeout(nyIde, 60); }], ["Snabbval bland idéer", "Gör", () => { location.hash = "ideer"; setTimeout(snabbval, 60); }], ["Ny punkt att göra", "Gör", "#planering"], ["Byt mellan ljust och mörkt", "Gör", bytTema], ["Uppdatera nu", "Gör", () => ladda()],
+    ["Ny egen idé", "Gör", () => { location.hash = "ideer"; setTimeout(nyIde, 60); }], ["Snabbval bland idéer", "Gör", () => { location.hash = "ideer"; setTimeout(snabbval, 60); }], ["Skriv ner något", "Gör", () => setTimeout(snabbny, 60)], ["Byt mellan ljust och mörkt", "Gör", bytTema], ["Uppdatera nu", "Gör", () => ladda()],
     ...alla_forslag().map(i => [i.titel, i.kastad ? "I papperskorgen" : "Idé", "#ide/" + i.id, `${i.sv || ""} ${(i.etiketter || []).join(" ")} ${(i.scener || []).map(s => s.text).join(" ")}`]),
     ...videor().map(v => [v.titel, "Video", "#video/" + v.id, v.amne]), ...Object.keys(AGENTER).map(id => [NAMN(id), "Agent", "#agent/" + id, AGENTER[id][1]]),
-    ...pan("anteckningar", []).map(a => [a.text.slice(0, 80), "Anteckning", "#planering", a.text]), ...pan("att_gora", []).map(a => [a.text, "Att göra", "#planering"]),
+    ...pan("namn", []).map(a => [a.namn, "Namnförslag", "#verktyg"]), ...pan("texter", []).map(a => [a.namn, "Text att kopiera", "#planering", a.text]), ...pan("anteckningar", []).map(a => [a.text.slice(0, 80), "Anteckning", "#planering", a.text]), ...pan("att_gora", []).map(a => [a.text, "Att göra", "#planering"]),
     ...LOGG.slice(0, 150).map(e => [e.text.slice(0, 90), "Logg, " + NAMN(e.agent), "#logg"])];
   const ga = r => { d.close(); typeof r[2] === "function" ? r[2]() : location.hash = r[2]; };
   const visa = () => { const q = sokbar(f.value).split(/\s+/).filter(Boolean); vald = 0;
@@ -105,7 +107,7 @@ function snabbsok() {
   visa(); f.focus();
 }
 function hjalp() {
-  dialog("Tangenter", el("table", "", [["Ctrl K eller /", "Sök i allt"], ["G och sedan O, I, V, A, S, K, P, L", "Översikt, Idéer, Videor, Agenter, Statistik, Kalender, Planering, Logg"], ["N", "Ny egen idé"], ["D", "Ljust eller mörkt"], ["J och K på en idé", "Nästa och förra idén"], ["?", "Den här listan"], ["Esc", "Stäng"]].map(([a, b]) => el("tr", "", el("td", "", el("kbd", "", a)), el("td", "", b)))));
+  dialog("Tangenter", el("table", "", [["Ctrl K eller /", "Sök i allt"], ["G och sedan O, I, V, A, S, K, P, L", "Översikt, Idéer, Videor, Agenter, Statistik, Kalender, Planering, Logg"], ["N", "Ny egen idé"], ["+", "Skriv ner något snabbt"], ["D", "Ljust eller mörkt"], ["J och K på en idé", "Nästa och förra idén"], ["?", "Den här listan"], ["Esc", "Stäng"]].map(([a, b]) => el("tr", "", el("td", "", el("kbd", "", a)), el("td", "", b)))));
 }
 const bytTema = () => { sattVy("tema", document.documentElement.dataset.tema === "mork" ? "ljus" : "mork"); tema(); temaKnapp(); senast = ""; rita(); };
 const temaKnapp = () => { const m = document.documentElement.dataset.tema === "mork"; $("tema").replaceChildren(ikon(m ? "sol" : "mane")); $("tema").setAttribute("aria-label", m ? "Byt till ljust" : "Byt till mörkt"); };
@@ -120,6 +122,7 @@ addEventListener("keydown", e => {
   else if (k === "/") { e.preventDefault(); snabbsok(); }
   else if (k === "?") hjalp();
   else if (k === "d") bytTema();
+  else if (k === "+") { e.preventDefault(); snabbny(); }
   else if (k === "n") { e.preventDefault(); location.hash = "ideer"; setTimeout(nyIde, 60); }
   else if ((k === "j" || k === "k") && location.hash.startsWith("#ide/")) grannide(k === "j" ? 1 : -1);
   else if (k === "escape") tvAv();

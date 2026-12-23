@@ -66,7 +66,7 @@ async function start() {
   const {data} = await sb.auth.getSession();
   jag = data.session?.user || null;
   $("login").hidden = !!jag; $("app").hidden = !jag; clearInterval(klocka);
-  if (jag) { rita(); await ladda(); lyssna(); klocka = setInterval(() => { if (!document.hidden && Date.now() - senasteSynk > (direkt ? 20000 : 4500)) ladda(); }, 5000); }
+  if (jag) { minns(jag.id); rita(); await ladda(); lyssna(); klocka = setInterval(() => { if (!document.hidden && Date.now() - senasteSynk > (direkt ? 20000 : 4500)) ladda(); }, 5000); }
 }
 $("login").addEventListener("submit", async e => {
   e.preventDefault(); $("loginFel").textContent = ""; $("loginBtn").disabled = true;
@@ -86,6 +86,13 @@ async function synka(tabell, karta) {     // hämtar bara rader som ändrats
   for (const r of svar.data) karta.set(r.id, {...r.data, id: r.id, beslut: r.beslut, kommentar: r.kommentar,
     ...(tabell === "clip_forslag" ? {kastad: r.kastad, stjarna: r.stjarna, ordning: r.ordning, etiketter: r.etiketter || [], egen: r.egen, skapad: r.skapad} : {}), _tid: r.updated_at});
 }
+// Det senaste sparas på enheten, så att sidan syns direkt nästa gång. Töms när du loggar ut.
+function minns(id) {
+  if (hamtat) return; try { const m = JSON.parse(localStorage.getItem("pixel-minne") || "null"); if (m?.id !== id) return;
+    for (const [k, l] of [[V, m.V], [S, m.S], [I, m.I]]) for (const r of l) k.set(r.id, r); for (const r of m.PAN) PAN.set(r.nyckel, r); LOGG = m.LOGG; MATT = m.MATT; P = m.P; statusTid = m.statusTid; hamtat = true; } catch { /* trasigt eller avstängt */ }
+}
+let minnesTid = 0;
+function sparaMinne() { if (Date.now() - minnesTid < 30000) return; minnesTid = Date.now(); try { localStorage.setItem("pixel-minne", JSON.stringify({id: jag.id, V: [...V.values()], S: [...S.values()], I: [...I.values()], PAN: [...PAN.values()], LOGG: LOGG.slice(0, 80), MATT: MATT.slice(-600), P, statusTid})); } catch { try { localStorage.removeItem("pixel-minne"); } catch { /* fullt */ } } }
 let laddar = false;
 async function ladda() {
   if (laddar) return void (synkar = 1); laddar = true; const t0 = performance.now();
@@ -99,7 +106,7 @@ async function ladda() {
     P = st.data?.pixel || null; statusTid = st.data ? Date.parse(st.data.updated_at) : null; kvoter = st.data?.kvoter || []; matfel = st.data?.matfel || {};
     vantar = akt.data; LOGG = ev.data; hamtat = true; lasfel = ""; senasteSynk = Date.now(); svarstid = Math.round(performance.now() - t0);
   } catch (e) { lasfel = e.message || String(e); }
-  laddar = false; rita(); vakta();
+  laddar = false; if (!jag) return; if (!lasfel) sparaMinne(); rita(); vakta();
   if (synkar) { synkar = 0; setTimeout(ladda, 300); }
 }
 async function synkaPanel() {

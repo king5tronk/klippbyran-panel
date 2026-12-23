@@ -4,6 +4,7 @@ function kalenderposter() {
   const ut = pan("kalender", []).map(x => ({...x, typ: "plan"}));
   for (const t of Object.keys(DATUM)) { const h = hogtid(t); if (h) ut.push({id: "h" + t, datum: h.dag, titel: stor1(h.namn), typ: "hogtid", tema: t}); }
   for (const v of videor()) if (v.status === "publicerad" && v.publicerad) ut.push({id: "v" + v.id, datum: dagkey(typeof v.publicerad === "number" ? v.publicerad * 1000 : v.publicerad), titel: v.titel, typ: "ute", video: v.id});
+  for (const i of forslag()) for (const [p, , t] of utelankar(i.id)) if (t) ut.push({id: `u${i.id}${p}`, datum: dagkey(t), titel: `${i.titel} (${PLATT[p]})`, typ: "ute", ide: i.id});
   for (const g of pan("att_gora", [])) if (g.datum && !g.klar) ut.push({id: "g" + g.id, datum: g.datum, titel: g.text, typ: "gora"});
   return ut.sort((a, b) => (a.datum + (a.tid || "")).localeCompare(b.datum + (b.tid || "")));
 }
@@ -21,7 +22,7 @@ function kalender(arg) {
   const rad = x => { const e = el("div", "scen", el("div", "lampor", el("b", "", x.titel), x.tid ? el("span", "lamp", x.tid) : "", el("span", "lamp" + (x.typ === "ute" || x.klar ? " jobbar" : x.typ === "plan" ? " du" : ""), {plan: x.klar ? "Upplagd" : "Planerad", ute: "Ute", hogtid: "Högtid", gora: "Att göra"}[x.typ])));
     if (x.typ === "plan") { const fl = el("input"); fl.type = "date"; fl.value = x.datum; fl.setAttribute("aria-label", "Flytta till"); fl.style.width = "auto"; fl.addEventListener("change", () => { if (fl.value) { fl.blur(); andraPan("kalender", [], l => l.map(y => y.id === x.id ? {...y, datum: fl.value} : y)).then(() => { om(); rost(`Flyttad till ${dagtext(fl.value)}`); }); } });
       e.append(el("div", "knappar", x.ide ? lank("#ide/" + x.ide, "btn", "Öppna idén") : "", knapp(x.klar ? "Inte upplagd" : "Upplagd", "", () => andraPan("kalender", [], l => l.map(y => y.id === x.id ? {...y, klar: !y.klar} : y)).then(om)), fl, knapp("Ta bort", "fara", () => andraPan("kalender", [], l => l.filter(y => y.id !== x.id)).then(() => { om(); rost("Borttagen ur kalendern", () => andraPan("kalender", [], l => [...l, planer.find(y => y.id === x.id)]).then(om)); })))); }
-    if (x.typ === "ute") e.append(el("div", "rad", lank("#video/" + x.video, "btn", "Öppna videon")));
+    if (x.typ === "ute") e.append(el("div", "rad", x.video ? lank("#video/" + x.video, "btn", "Öppna videon") : lank("#ide/" + x.ide, "btn", "Öppna idén")));
     if (x.typ === "hogtid") { const i = forslag().filter(i => i.tema === x.tema && i.beslut !== "nej"); if (i.length) e.append(el("p", "sub", "Idéer med temat: "), el("ul", "", i.map(y => el("li", "", lank("#ide/" + y.id, "", y.titel))))); }
     return e; };
   const kommande = poster.filter(x => x.typ !== "hogtid" && dagarTill(x.datum) >= 0).slice(0, 8), missade = planer.filter(x => !x.klar && dagarTill(x.datum) < 0);
@@ -35,7 +36,7 @@ const ics = l => { const r = t => t.replace(/[\\;,]/g, "\\$&").replace(/\n/g, "\
 
 // --- Mål ---------------------------------------------------------------------------------------------------------
 const MATT_ = {visningar: "Visningar totalt", foljare: "Följare totalt", publicerade: "Videor ute", planerade: "Videor upplagda enligt kalendern"};
-const malvarde = m => m.matt === "publicerade" ? videor().filter(v => v.status === "publicerad").length : m.matt === "planerade" ? pan("kalender", []).filter(x => x.klar).length : kanalsiffror()[m.matt];
+const malvarde = m => m.matt === "publicerade" ? uteantal() : m.matt === "planerade" ? pan("kalender", []).filter(x => x.klar).length : kanalsiffror()[m.matt];
 function malrad(m) {
   const v = malvarde(m), i = el("i"), nadd = v != null && v >= m.mal, kvar = m.senast ? dagarTill(m.senast) : null; i.style.width = Math.min(100, (v || 0) / m.mal * 100) + "%";
   return el("div", "matare", el("div", "r", el("b", "", `${tal(m.mal)} ${({visningar: "visningar", foljare: "följare", publicerade: "videor ute", planerade: "videor upplagda"})[m.matt]}`), el("span", "sub", v == null ? "Inga siffror än" : `${tal(v)}, ${Math.floor(v / m.mal * 100)} %`)), el("div", "mat", i),

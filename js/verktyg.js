@@ -1,0 +1,114 @@
+"use strict";
+// Verktyg och framsteg: uppladdningspaket, manuskoll, titelbyggare, namn, kostnader, genvägar, veckorapport och troféer
+
+// --- Uppladdningspaketet för en idé: titel, text och länk för varje plattform. Du laddar upp själv. ----------------
+const GRANS = {youtube: {titel: 100, text: 5000}, instagram: {text: 2200}, tiktok: {text: 2200}};
+const paket = id => pan("paket", {})[id] || {};
+const utelankar = id => Object.entries(paket(id)).filter(([p, x]) => PLATT[p] && x.url).map(([p, x]) => [p, x.url, x.ute]);
+function uppladdningspaket(i) {
+  const pk = paket(i.id), k = `pk${i.id}:`, ut = el("div", "jamfor");
+  for (const [p, namn] of Object.entries(PLATT)) {
+    const g = GRANS[p], box = el("div", "box", el("h3", "", namn)), sp = pk[p] || {}, varde = (f, std) => U(k + p + f) ?? sp[f] ?? std, falten = {};
+    const rad = (tag, f, etikett, std, max) => { const n = el("span", "sub"), [l, x] = falt(tag, etikett, varde(f, std), v => { U(k + p + f, v || " "); n.textContent = `${v.length} av ${max} tecken`; n.className = v.length > max ? "anm" : "sub"; }); n.textContent = `${x.value.length} av ${max} tecken`; falten[f] = x; return el("div", "", l, n, " ", knapp("Kopiera", "text", b => kopiera(x.value.trim(), b))); };
+    if (g.titel) box.append(rad("input", "titel", "Titel", i.titel, g.titel)); box.append(rad("textarea", "text", "Text och hashtags", "", g.text));
+    const mallar = pan("texter", []); if (mallar.length) box.append(valj("Lägg till en sparad text", [["", "Välj"], ...mallar.map(m => [m.id, m.namn])], "", id => { const m = mallar.find(x => x.id === id); if (m) { falten.text.value = (falten.text.value.trim() + "\n\n" + m.text).trim(); falten.text.dispatchEvent(new Event("input")); } }));
+    const [lu, u] = falt("input", "Länken när den ligger ute", varde("url", ""), v => U(k + p + "url", v || " ")); u.type = "url"; u.placeholder = "https://"; falten.url = u;
+    const upp = lank(LADDA_UPP[p], "btn", `Öppna ${namn}`); upp.target = "_blank"; upp.rel = "noopener";
+    box.append(lu, el("div", "knappar", knapp("Spara", "main", async b => { const url = u.value.trim(); if (url && !/^https:\/\/\S+\.\S+/.test(url)) return visaFel(b, "Länken ska börja med https://");
+      if (await andraPan("paket", {}, d => { const gammal = d[i.id]?.[p] || {}; d[i.id] = {...d[i.id], [p]: {...(g.titel ? {titel: falten.titel.value.trim()} : {}), text: falten.text.value.trim(), url, ute: url ? gammal.ute || Date.now() : null}}; return d; }, b)) { rensa(k + p); om(); rost(url && !sp.url ? `Ute på ${namn}. Snyggt!` : "Sparat"); if (url && !sp.url) konfetti(); } }), upp), sp.url ? (() => { const a = lank(sp.url, "", "Se inlägget"); a.target = "_blank"; a.rel = "noopener"; return el("div", "not bra", a); })() : "");
+    ut.append(box);
+  }
+  return el("section", "", el("h2", "", "Paketet för uppladdning"), el("p", "sub txt", "Skriv texterna här, kopiera dem och ladda upp filmen själv. Klistra in länken efteråt, så syns videon som ute i hela panelen."), ut);
+}
+
+// --- Manuskollen: räknar på manuset och säger vad som ser konstigt ut ---------------------------------------------------
+function manuskoll(i) {
+  const s = i.scener || []; if (!s.length) return "";
+  const bra = [], obs = [], ord_ = t => (t || "").split(/\s+/).filter(o => /[a-z0-9]/i.test(o)).length;
+  const snabba = s.filter(x => ord_(x.text) / Math.max(0.1, x.till - x.fran) > 3); snabba.length ? obs.push(...snabba.map(x => `Skylten vid ${tid(x.fran)} har ${ord_(x.text)} ord på ${tal(Math.round((x.till - x.fran) * 10) / 10)} s. Den kan bli svår att hinna läsa.`)) : bra.push("Alla skyltar hinner läsas, högst tre ord i sekunden.");
+  const glapp = s.slice(1).filter((x, n) => Math.abs(x.fran - s[n].till) > 0.3); glapp.length ? obs.push(...glapp.map(x => `Det är ett hopp i tiden före ${tid(x.fran)}.`)) : bra.push("Scenerna hänger ihop utan glapp.");
+  ord_(s[0].text) ? bra.push("Det finns text redan i första scenen.") : obs.push("Första scenen har ingen text.");
+  const slut = s.at(-1).till; Math.abs(slut - i.sekunder) > 1 ? obs.push(`Scenerna slutar vid ${tid(slut)}, men videon ska vara ${i.sekunder} s.`) : bra.push(`Scenerna fyller hela videon, ${i.sekunder} s.`);
+  const langa = s.filter(x => x.till - x.fran > 8); if (langa.length) obs.push(`${langa.length} ${langa.length === 1 ? "scen är" : "scener är"} längre än 8 s. Kolla att det händer nytt hela tiden.`);
+  const utan = (i.fakta || []).filter(f => !f.lank).length; if (i.fakta?.length) utan ? obs.push(`${utan} av ${i.fakta.length} fakta har ingen länk till en källa.`) : bra.push(`Alla ${i.fakta.length} fakta har en källa.`);
+  if (i.kvar?.length) { const kl = (pan("checklista", {})["kvar:" + i.id] || []).length; kl < i.kvar.length ? obs.push(`${i.kvar.length - kl} av ${i.kvar.length} fakta är inte avprickade.`) : bra.push("Allt som skulle kollas är avprickat."); }
+  return el("div", "box", el("h3", "", "Manuskoll"), obs.length ? el("ul", "", obs.map(x => el("li", "anm obs", x))) : "", el("ul", "", bra.map(x => el("li", "sub", x))), el("p", "sub", "Räknat på siffrorna i manuset. Den kan inte säga om fakta stämmer."));
+}
+
+// --- Titelförslag för en idé -----------------------------------------------------------------------------------------------
+function titelforslag(i) {
+  const l = pan("titlar", {})[i.id] || [], k = `tf${i.id}`, koll = el("div", "platta"), [lb, f] = falt("input", "En annan titel", U(k), x => { U(k, x); titelkoll(koll, x, i.id); }); f.maxLength = 120; if (f.value) titelkoll(koll, f.value, i.id);
+  const andra = (fn, b) => andraPan("titlar", {}, d => { d[i.id] = fn(d[i.id] || []); return d; }, b).then(om);
+  return veck("titlar", `Andra titlar (${l.length})`, el("div", "box", [...l].sort((a, b) => b.p - a.p).map(x => el("div", "rad", el("b", "txt", x.t), el("span", "lamp", `${x.p} poäng`), knapp("+1", "text", b => andra(q => q.map(y => y.t === x.t ? {...y, p: y.p + 1} : y), b)), knapp("Kopiera", "text", b => kopiera(x.t, b)), knapp("Ta bort", "text", b => andra(q => q.filter(y => y.t !== x.t), b)))), lb, koll, el("div", "rad", knapp("Spara titeln", "", b => { const t = f.value.trim(); if (!t) return visaFel(b, "Skriv en titel först."); U(k, null); andra(q => q.some(y => y.t === t) ? q : [...q, {t, p: 0}].slice(-20), b); }))));
+}
+
+// --- Verktygssidan ---------------------------------------------------------------------------------------------------------------
+const MONSTER = [["What if", x => `What If ${x}?`], ["What happens", x => `What Happens When ${x}`], ["Why", x => `Why ${x}`], ["How", x => `How ${x} Works`], ["Never", x => `Never ${x}`]];
+const stora = t => t.trim().replace(/(^|\s)([a-zåäö])/g, (_, a, b) => a + b.toUpperCase());
+function titelbyggare() {
+  const ut = el("div", "lista"), [l, f] = falt("input", "Ämnet, till exempel: you swallowed a magnet", U("tb"), x => { U("tb", x); visa(); }), r = [...S.values()].flatMap(s => s.rapport?.videor || []).filter(v => v.titel && v.visningar != null);
+  const med = m => median(r.filter(v => v.titel.toLowerCase().startsWith(m.toLowerCase())).map(v => v.visningar)), ordn = MONSTER.map(([n, fn]) => [n, fn, med(n)]).sort((a, b) => (b[2] || 0) - (a[2] || 0));
+  const visa = () => { ut.hidden = !f.value.trim(); ut.replaceChildren(...(f.value.trim() ? ordn.map(([n, fn, m]) => { const t = fn(stora(f.value.replace(/[?.!]+$/, ""))), lik = likatitlar(t); return el("div", "scen", el("b", "", t), el("p", "sub", `${t.length} tecken` + (m ? `. Titlar som börjar så har ${kort(m)} visningar i median hos konkurrenterna` : "") + (lik.length ? `. Liknar "${lik[0][1]}"` : "")), el("div", "knappar", knapp("Kopiera", "text", b => kopiera(t, b)), knapp("Spara som idé", "text", () => nyIde({titel: t})))); }) : [])); }; visa();
+  return el("section", "", el("h2", "", "Titelbyggare"), el("div", "box", el("p", "sub txt", "Skriv ämnet på engelska, så får du det i fem mönster. Rätta grammatiken själv om det behövs."), l), ut);
+}
+// Kanalnamn: samla förslag och kolla själv om de är lediga
+function namnlista() {
+  const l = pan("namn", []), lage = {"": "Inte kollat", ledigt: "Ledigt", upptaget: "Upptaget"}, satt = (id, d, b) => andraPan("namn", [], q => q.map(x => x.id === id ? {...x, ...d} : x), b).then(om), [ln, f] = falt("input", "Nytt namnförslag", U("nn"), x => U("nn", x)); f.maxLength = 40;
+  const sidor = {youtube: h => "https://www.youtube.com/@" + h, instagram: h => `https://www.instagram.com/${h}/`, tiktok: h => "https://www.tiktok.com/@" + h};
+  return el("section", "", el("h2", "", "Kanalens namn"), el("div", "box", el("p", "sub txt", "Öppna länken för varje plattform. Finns ingen sida där är namnet troligen ledigt. Välj sedan i listan vad du såg."), ln, el("div", "rad", knapp("Lägg till", "main", async b => { const t = f.value.trim(); if (!t) return visaFel(b, "Skriv ett namn."); if (await andraPan("namn", [], q => [...q, {id: nyttId(), namn: t}].slice(-60), b)) { U("nn", null); om(); } }))),
+    ...[...l].sort((a, b) => !!b.stj - !!a.stj).map(x => { const h = x.namn.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, ""), st = knapp("", "stj", b => satt(x.id, {stj: !x.stj}, b)); st.append(ikon("stjarna")); st.setAttribute("aria-pressed", !!x.stj); st.setAttribute("aria-label", "Favorit");
+      return el("div", "box", el("div", "idetopp", el("div", "", el("h3", "", x.namn), el("span", "sub", "@" + h)), st), el("div", "falt2", Object.entries(sidor).map(([p, fn]) => { const a = lank(fn(h), "", `Kolla ${PLATT[p]}`); a.target = "_blank"; a.rel = "noopener"; return el("div", "", a, valj("", Object.entries(lage), x[p] || "", v => satt(x.id, {[p]: v}))); })), el("div", "rad", ["youtube", "instagram", "tiktok"].every(p => x[p] === "ledigt") ? el("span", "lamp jobbar", "Ledigt överallt") : ["youtube", "instagram", "tiktok"].some(p => x[p] === "upptaget") ? el("span", "lamp fel", "Upptaget någonstans") : "", knapp("Ta bort", "text", b => andraPan("namn", [], q => q.filter(y => y.id !== x.id), b).then(() => { om(); rost("Namnet är borta", () => andraPan("namn", [], q => [...q, x]).then(om)); })))); }));
+}
+function kostnader() {
+  const l = pan("kostnader", []), [l1, a] = falt("input", "Vad", "", () => {}), [l2, b_] = falt("input", "Kronor i månaden", "", () => {}); b_.type = "number"; b_.min = 0; a.maxLength = 60; const sum = l.reduce((s, x) => s + x.kr, 0), v30 = okning("visningar", Date.now() - 30 * DYGN);
+  return el("section", "", el("h2", "", "Kostnader"), el("div", "box", l.length ? el("div", "", l.map(x => el("div", "rad", el("span", "", `${x.namn}: ${tal(x.kr)} kr`), knapp("Ta bort", "text", b => andraPan("kostnader", [], q => q.filter(y => y.id !== x.id), b).then(om)))), el("p", "", el("b", "", `Totalt ${tal(sum)} kr i månaden`)), v30 > 0 ? el("p", "sub", `Det blir ${tal(Math.round(sum / v30 * 100000) / 100)} kr per 1 000 nya visningar de senaste 30 dagarna.`) : "") : el("p", "sub", "Skriv in vad du betalar för, så räknas det ihop."),
+    el("div", "falt2", l1, l2), el("div", "rad", knapp("Lägg till", "", async b => { if (!a.value.trim() || b_.value === "") return visaFel(b, "Fyll i både vad och hur mycket."); if (await andraPan("kostnader", [], q => [...q, {id: nyttId(), namn: a.value.trim(), kr: Number(b_.value)}].slice(-60), b)) om(); }))));
+}
+function genvagar() {
+  const egna = pan("lankar", []), konto = {youtube: k => "https://www.youtube.com/@" + k, instagram: k => `https://www.instagram.com/${k}/`, tiktok: k => "https://www.tiktok.com/@" + k}, ny = (h, t) => { const a = lank(h, "btn", t); a.target = "_blank"; a.rel = "noopener"; return a; }, [l1, a] = falt("input", "Namn", "", () => {}), [l2, u] = falt("input", "Länk", "", () => {}); u.type = "url"; u.placeholder = "https://"; a.maxLength = 40;
+  return el("section", "", el("h2", "", "Genvägar"), el("div", "box", el("div", "knappar", ny("https://studio.youtube.com", "YouTube Studio"), ny("https://www.tiktok.com/tiktokstudio", "TikTok Studio"), ny("https://business.facebook.com/latest/home", "Meta Business"), ny("https://gemini.google.com", "Gemini"), (P?.konton || []).filter(k => konto[k.plattform]).map(k => ny(konto[k.plattform](encodeURIComponent(k.konto)), `${PLATT[k.plattform]} @${k.konto}`)), egna.map(x => ny(x.url, x.namn))),
+    veck("nylank", "Lägg till eller ta bort egna", el("div", "platta", egna.map(x => el("div", "rad", x.namn, knapp("Ta bort", "text", b => andraPan("lankar", [], q => q.filter(y => y.id !== x.id), b).then(om)))), el("div", "falt2", l1, l2), el("div", "rad", knapp("Lägg till", "", async b => { if (!a.value.trim() || !/^https:\/\/\S+\.\S+/.test(u.value.trim())) return visaFel(b, "Fyll i ett namn och en länk som börjar med https://"); if (await andraPan("lankar", [], q => [...q, {id: nyttId(), namn: a.value.trim(), url: u.value.trim()}].slice(-40), b)) om(); }))))));
+}
+function verktyg() { $("sida").className = "tva"; return [el("section", "", namnlista()), el("section", "", titelbyggare(), genvagar(), kostnader())]; }
+
+// --- Framsteg: veckan och troféerna. Allt räknas på riktiga siffror. -----------------------------------------------------
+const uteantal = () => videor().filter(v => v.status === "publicerad").length + forslag().filter(i => utelankar(i.id).length).length;
+function veckan() {
+  const nu = Date.now(), v = okning("visningar", nu - 7 * DYGN), v2 = okning("visningar", nu - 14 * DYGN), f = okning("foljare", nu - 7 * DYGN), handelser = LOGG.filter(e => Date.parse(e.at) > nu - 7 * DYGN);
+  return {visningar: v, forra: v2 != null && v != null ? v2 - v : null, foljare: f, klara: handelser.filter(e => e.kind === "klar").length, fel: handelser.filter(e => e.kind === "fel").length, ute: forslag().filter(i => utelankar(i.id).some(x => x[2] > nu - 7 * DYGN)).length, valda: forslag().filter(i => i.beslut === "vald").length, helaLoggen: LOGG.length < 400 || Date.parse(LOGG.at(-1).at) < nu - 7 * DYGN};
+}
+function trofeer() {
+  const st = kanalsiffror(), basta = Math.max(0, ...MATT.filter(m => m.video && mina(m)).map(m => m.visningar || 0)), klara = pan("att_gora", []).filter(x => x.klar).length, n = uteantal(), byggda = forslag().filter(i => i.bygge?.status === "klar").length;
+  const steg = (namn, v, l, enh) => l.map(m => ({namn: `${tal(m)} ${namn}`, v: v || 0, m, saknas: v == null, enh}));
+  return [...steg("visningar totalt", st.visningar, [100, 1000, 10000, 100000, 1000000]), ...steg("följare", st.foljare, [10, 100, 1000, 10000]), ...steg("visningar på en video", basta, [100, 1000, 10000, 100000, 1000000]), {namn: "Första filmen byggd", v: byggda, m: 1}, {namn: "Första videon ute", v: n, m: 1}, ...steg("videor ute", n, [5, 10, 25, 50]), {namn: "Första egna idén", v: alla_forslag().filter(i => i.egen).length, m: 1}, {namn: "10 idéer bestämda", v: alla_forslag().filter(i => i.beslut !== "ny" || i.kastad).length, m: 10}, {namn: "10 saker avklarade", v: klara, m: 10}];
+}
+function framsteg() {
+  const w = veckan(), t = trofeer(), klara = t.filter(x => x.v >= x.m), nasta = t.filter(x => x.v < x.m && !x.saknas).sort((a, b) => b.v / b.m - a.v / a.m).slice(0, 3), pil = w.forra != null ? (w.visningar >= w.forra ? "mer" : "mindre") + ` än veckan innan (${tal(w.forra)})` : "Veckan innan går inte att räkna än";
+  const text = () => [`Veckan till ${dagtext(dagkey())}`, `Nya visningar: ${w.visningar == null ? "ingen mätning" : tal(w.visningar)}`, `Nya följare: ${w.foljare == null ? "ingen mätning" : tal(w.foljare)}`, `Videor upplagda: ${w.ute}`, `Klara jobb: ${w.klara}, fel: ${w.fel}`].join("\n");
+  return [el("section", "", el("h2", "", "Senaste sju dagarna"), el("div", "rutor", ruta("#statistik", w.visningar == null ? "–" : tal(w.visningar), "Nya visningar", w.visningar == null ? "Behöver mätas i en vecka först" : pil), ruta("#statistik", w.foljare == null ? "–" : tal(w.foljare), "Nya följare", w.foljare == null ? "Behöver mätas i en vecka först" : ""), ruta("#kalender", w.ute, "Videor upplagda"), ruta("#logg", (w.helaLoggen ? "" : "minst ") + w.klara, "Klara jobb", w.fel ? `${w.fel} fel` : "inga fel")), el("div", "rad", knapp("Kopiera veckan som text", "", b => kopiera(text(), b)))),
+    nasta.length ? el("section", "", el("h2", "", "Närmast"), el("div", "box", nasta.map(x => { const i = el("i"); i.style.width = x.v / x.m * 100 + "%"; return el("div", "matare", el("div", "r", el("b", "", x.namn), el("span", "sub", `${tal(x.v)} av ${tal(x.m)}`)), el("div", "mat", i)); }))) : "",
+    el("section", "", el("h2", "", "Troféer"), el("p", "sub", `${klara.length} av ${t.length} tagna`), el("div", "trofeer", t.map(x => { const har = x.v >= x.m, d = el("div", "trofe" + (har ? " har" : ""), pokal(har), el("b", "", x.namn), el("span", "sub", har ? "Tagen" : x.saknas ? "Ingen mätning än" : `${tal(x.v)} av ${tal(x.m)}`)); return d; })))];
+}
+// En pokal ritad i pixlar
+const POKAL = ["..1111111111..", ".111222222211.", "1.1122222211.1", "1.1122222211.1", ".111222222211.", "...11222211...", "....112211....", ".....1111.....", "......11......", "......11......", "....111111....", "...11111111..."];
+function pokal(har) { const s = S_("svg", {viewBox: "0 0 14 12", width: 56, height: 48, "shape-rendering": "crispEdges", "aria-hidden": "true"}); POKAL.forEach((r, y) => [...r].forEach((c, x) => c !== "." && s.append(S_("rect", {x, y, width: 1, height: 1, fill: har ? (c === "1" ? "#b77a00" : "#f3bd3e") : (c === "1" ? "var(--line)" : "var(--soft)")})))); return s; }
+function konfetti() {
+  if (vy.lugn || matchMedia("(prefers-reduced-motion: reduce)").matches) return; if (vy.ljud) pling([523, 659, 784, 1047, 1319]);
+  const d = el("div", "konfetti"), f = ["#b81f33", "#f3bd3e", "#0b716d", "#e6ecee"]; for (let i = 0; i < 60; i++) { const p = el("i"); p.style.cssText = `left:${Math.random() * 100}%;background:${f[i % 4]};animation-delay:${Math.random() * 0.6}s;animation-duration:${1.6 + Math.random()}s`; d.append(p); } document.body.append(d); setTimeout(() => d.remove(), 3600);
+}
+
+// --- Vad tittarna ber om, samlat från alla rapporter ------------------------------------------------------------------------------
+function onskemal() {
+  const alla = [...S.values()].flatMap(s => (s.rapport?.analys?.onskemal || []).map(o => ({...o, namn: s.rapport.namn}))).sort((a, b) => (b.antal || 0) - (a.antal || 0)); if (!alla.length) return "";
+  return el("section", "", el("h2", "", "Det tittarna ber om"), el("p", "sub", "Ur kommentarerna som Spanaren har läst."), el("div", "lista", alla.slice(0, 15).map(o => { const finns = likatitlar(o.amne)[0]; return el("div", "scen", el("div", "lampor", el("b", "", o.amne), o.antal ? el("span", "lamp", `${tal(o.antal)} st`) : "", finns ? el("span", "lamp", "Liknande finns") : ""), o.exempel ? el("p", "sub txt", `"${o.exempel}", hos ${o.namn}`) : "", el("div", "knappar", knapp("Gör till idé", "", () => nyIde({titel: o.amne, sv: o.exempel ? `En tittare skrev: "${o.exempel}"` : ""})))); })));
+}
+
+// --- Plusknappen: skriv ner något snabbt, var du än är ----------------------------------------------------------------------------------
+function snabbny() {
+  if (document.querySelector("dialog")) return; let typ = "ide"; const [l, f] = falt("textarea", "Skriv", U("snabb"), x => U("snabb", x)); f.maxLength = 3000;
+  const val = el("div"), rit = () => val.replaceChildren(piller([["ide", "Idé"], ["gora", "Att göra"], ["ant", "Anteckning"]], typ, x => { typ = x; rit(); f.focus(); }, "Typ")); rit();
+  const d = dialog("Skriv ner något", el("div", "platta", val, l, el("div", "rad", knapp("Spara", "main", async b => { const t = f.value.trim(); if (!t) return visaFel(b, "Skriv något först."); let ok;
+    if (typ === "ide") { const [rub, ...rest] = t.split("\n"); const {error} = await sb.from("clip_forslag").insert({data: {titel: rub.slice(0, 120), sv: rest.join("\n").trim(), tema: "alltid"}, etiketter: [], stjarna: false, egen: true}); ok = !error; if (error) visaFel(b, "Gick inte att spara: " + error.message); else await ladda(); }
+    else ok = await andraPan(typ === "gora" ? "att_gora" : "anteckningar", [], q => [...q, typ === "gora" ? {id: nyttId(), text: t.slice(0, 300), datum: "", viktig: false, klar: null} : {id: nyttId(), text: t, t: Date.now()}], b);
+    if (ok) { U("snabb", null); d.close(); om(); rost({ide: "Sparad bland idéerna", gora: "Sparad i Att göra", ant: "Sparad som anteckning"}[typ]); } })))); f.focus();
+}

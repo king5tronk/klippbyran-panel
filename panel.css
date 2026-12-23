@@ -154,3 +154,9 @@ section>h2:not(:first-child),section>section{margin-top:12px}
 @media(min-width:900px){.plats b{font-size:13px}.idelista{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.idelista .ide{height:100%;grid-template-rows:auto auto 1fr}.idelista .ide .knappar{align-self:end}}
 .plats b{hyphens:auto}
 @media(max-width:599px){.knappar{gap:6px}.knappar .btn,.knappar button{padding:6px 10px}}
+#ny{font:400 28px/1 var(--pix)}
+.trofeer{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}.trofe{background:var(--card);border:2px solid var(--line);border-radius:6px;padding:14px 10px;display:grid;gap:6px;justify-items:center;text-align:center;font-size:14.5px;align-content:start}.trofe.har{border-color:var(--fett)}.trofe:not(.har) b{color:var(--muted)}
+.konfetti{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}.konfetti i{position:absolute;top:-12px;width:10px;height:10px;animation:fall 2s steps(24) forwards}@keyframes fall{to{transform:translateY(110vh)}}
+@media(min-width:900px) and (max-width:1279px){nav a{padding:0 9px;font-size:14.5px}}@media(min-width:1280px){nav a{padding:0 11px}}
+@media(max-width:380px){.verktyg{gap:4px}.verktyg .ikon{min-width:40px;padding:6px}}
+.mer .ruta b{font-size:26px}
