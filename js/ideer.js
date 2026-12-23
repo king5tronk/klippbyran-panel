@@ -153,7 +153,7 @@ const kalla = x => el("li", "txt", x.text, x.lank ? [" ", (() => { const a = lan
 const manustext = i => [i.titel, i.sv, "", i.krok ? "Krok: " + i.krok + "\n" : "", ...(i.scener || []).map(s => `${tid(s.fran)} till ${tid(s.till)}  [${s.hud}]\nBild: ${s.bild}\nText i bild: ${s.text}\nLjud: ${s.ljud}\n`), i.fakta?.length ? "Fakta:\n" + i.fakta.map(f => `- ${f.text}${f.lank ? " " + f.lank : ""}`).join("\n") : ""].join("\n").trim();
 function grannide(steg) { const id = Number(location.hash.split("/")[1]), l = forslag(), n = l.findIndex(i => i.id === id); if (n >= 0) location.hash = "ide/" + l[(n + steg + l.length) % l.length].id; }
 // Kollen gör agenterna. Ägaren ser bara resultatet, som datorn skriver i bygge.koll.
-const KLARLISTA = ["Alla fakta och källor är kollade", "Titeln är unik", "Kroken syns inom två sekunder", "Bild och ljud är lika långa", "Texten går att läsa i mobilen", "Första bilden är vald", "Text och hashtags är skrivna"];
+const KLARLISTA = ["Alla fakta och källor är kollade", "Titeln är unik", "Kroken syns inom två sekunder", "Bild och ljud är lika långa", "Texten går att läsa i mobilen", "Första bilden är vald", "Text och hashtags är skrivna", "Våra namn sitter i filmen"];
 const agentkoll = (i, rader) => { const g = new Map((i.bygge?.koll || []).map(x => [x.text, x])); return rader.map(r => ({text: r, ok: g.get(r)?.ok ?? null, hur: g.get(r)?.hur || ""})); };
 function kollista(i, rader, rubrik) {
   const l = agentkoll(i, rader), n = l.filter(x => x.ok).length, start = l.some(x => x.ok !== null);
