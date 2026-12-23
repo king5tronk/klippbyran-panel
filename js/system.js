@@ -22,7 +22,8 @@ function system() {
   $("sida").className = "tva"; return [v1, v2];
 }
 
-const NYTT = [["23 december 2026, omgång 7", [["3D-filmerna", ["Titta på filmen direkt i panelen", "Kommentera på en viss sekund", "Stega ruta för ruta", "Halv och kvarts fart", "Spela filmen i slinga", "Se vilken skylt i manuset som spelas", "Godkänn filmen, med Ångra", "Kopiera alla ändringar till Claude på en gång"]]]],
+const NYTT = [["23 december 2026, eftermiddag", [["Gör video", ["Knappen Gör video längst ner på varje idé", "Se hur långt bygget har kommit", "Stoppa bygget", "Försök igen om något går fel"]], ["Mindre att göra för hand", ["Agenterna gör hela checklistan, du ser bara resultatet", "Paketet för uppladdning är borttaget, Buffer tar över"]]]],
+["23 december 2026, omgång 7", [["3D-filmerna", ["Titta på filmen direkt i panelen", "Kommentera på en viss sekund", "Stega ruta för ruta", "Halv och kvarts fart", "Spela filmen i slinga", "Se vilken skylt i manuset som spelas", "Godkänn filmen, med Ångra", "Kopiera alla ändringar till Claude på en gång"]]]],
 ["23 december 2026, omgång 6", [["Nytt", ["Nästa steg: det viktigaste att göra just nu, överst på översikten", "Kommentera varje scen i manuset", "Kopiera en färdig beställning till Claude med alla dina val", "Egen sida med kurvor för varje upplagd video", "Nya videor som går bättre än vanligt hos konkurrenter", "Mest pratade om och mest gillade hos konkurrenter", "Att göra som kommer tillbaka varje dag, vecka eller månad", "Veckan som bild i pixelstil", "Lägg tillbaka en säkerhetskopia utan att skriva över något"]]]],
 ["23 december 2026, omgång 4 och 5", [["Rättat", ["Direktkontakten fungerar även när du redan är inloggad", "Fel visas i klartext, med hela svaret bakom en rad", "Större tryckytor i mobilen", "Långa namn och fel får plats i små mobiler", "Tydligare tid när du ber om nya idéer"]]]],
 ["23 december 2026, omgång 3", [

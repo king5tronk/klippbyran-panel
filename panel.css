@@ -169,3 +169,10 @@ section>h2:not(:first-child),section>section{margin-top:12px}
 .varme span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nastasteg{background:#161a22;color:#e8eef0;border-radius:6px;padding:16px;display:flex;gap:12px 20px;justify-content:space-between;align-items:center;flex-wrap:wrap;border:2px solid var(--fett)}.nastasteg>div{flex:1 1 240px}.nastasteg .sub{color:#f3bd3e;font-weight:600}.nastasteg h3{font:400 26px/1.1 var(--pix);margin:2px 0 4px}
 .lamp{font-style:normal}
+
+.gordel{display:grid;gap:12px;justify-items:start;padding:24px 20px;border:2px solid var(--ink);border-radius:6px;background:var(--card)}.gordel h2{margin:0}.gordel .stor{font-size:20px;min-height:60px;padding:0 36px}
+.gormatare{width:100%;height:16px;border:2px solid var(--ink);border-radius:4px;overflow:hidden}.gormatare i{display:block;height:100%;min-width:4px;background:var(--artar);transition:width .6s}
+@media(max-width:640px){.gordel>.rad,.gordel .stor{width:100%}}
+.koll{list-style:none;padding:0;display:grid;gap:10px}.koll li{position:relative;padding-left:32px;display:grid}.koll li:before{content:"";position:absolute;left:2px;top:4px;width:14px;height:14px;border:2px solid var(--muted);border-radius:50%}
+.koll .ok:before{content:"✓";border:0;color:var(--brosk-d);font-weight:800;top:-1px}.koll .ej:before{border-color:var(--artar);background:var(--artar)}
+.dold{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

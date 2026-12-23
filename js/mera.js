@@ -5,11 +5,12 @@
 function nastaSteg() {
   const v = videor().filter(dinTur), fel = v.find(x => x.fel), klar = forslag().find(i => i.bygge?.status === "klar" && !utelankar(i.id).length), plan = pan("kalender", []), rad = (rub, text, href, knapptext) => ({rub, text, href, knapptext});
   if (fel) return rad(`"${fel.titel}" har stannat`, felsvar(fel.fel), "#video/" + fel.id, "Se felet");
-  if (klar) { const h = hogtid(klar.tema); if (filmbeslut(klar) === "andra") return rad(`"${klar.titel}" ska ändras`, "Skicka ändringarna till Claude i chatten, om du inte redan gjort det.", "#ide/" + klar.id, "Se ändringarna"); if (filmbeslut(klar) === "godkand") return rad(`Ladda upp "${klar.titel}"`, "Du har godkänt filmen. Fyll i texterna och lägg ut den." + (h && h.kvar >= 0 && h.kvar < 14 ? ` ${stor1(h.namn)} är ${omDagar(h.kvar)}.` : ""), "#ide/" + klar.id, "Öppna paketet"); return rad(`Titta på "${klar.titel}"`, "Filmen är klar. Är du nöjd fyller du i texterna och laddar upp den." + (h && h.kvar >= 0 && h.kvar < 14 ? ` ${stor1(h.namn)} är ${omDagar(h.kvar)}.` : ""), "#ide/" + klar.id, "Öppna"); }
+  if (klar) { const h = hogtid(klar.tema); if (filmbeslut(klar) === "andra") return rad(`"${klar.titel}" ska ändras`, "Skicka ändringarna till Claude i chatten, om du inte redan gjort det.", "#ide/" + klar.id, "Se ändringarna"); if (filmbeslut(klar) === "godkand") return rad(`"${klar.titel}" är godkänd`, (P?.buffer ? "Den läggs ut genom Buffer." : "Den kan läggas ut när Buffer är kopplat.") + (h && h.kvar >= 0 && h.kvar < 14 ? ` ${stor1(h.namn)} är ${omDagar(h.kvar)}.` : ""), "#ide/" + klar.id, "Öppna"); return rad(`Titta på "${klar.titel}"`, "Filmen är klar. Kommentera eller godkänn den." + (h && h.kvar >= 0 && h.kvar < 14 ? ` ${stor1(h.namn)} är ${omDagar(h.kvar)}.` : ""), "#ide/" + klar.id, "Öppna"); }
   if (v[0]) return rad(`${DU[v[0].status]}`, v[0].titel, "#video/" + v[0].id, "Öppna");
   const sen = plan.find(x => !x.klar && dagarTill(x.datum) < 0); if (sen) return rad(`Är "${sen.titel}" upplagd?`, `Den var planerad till ${dagtext(sen.datum)}.`, "#kalender/" + sen.datum, "Öppna dagen");
   const br = nyaIdeer().map(i => [i, hogtid(i.tema)]).filter(x => x[1] && x[1].kvar >= 1 && x[1].kvar <= 14).sort((a, b) => a[1].kvar - b[1].kvar)[0]; if (br) return rad(`Bestäm om "${br[0].titel}" ska göras`, `${stor1(br[1].namn)} är ${omDagar(br[1].kvar)}, sedan är den inte aktuell.`, "#ide/" + br[0].id, "Läs manus");
-  const vald = forslag().find(i => i.beslut === "vald" && !i.bygge); if (vald) return rad(`Beställ "${vald.titel}"`, "Den är vald men inte påbörjad. Kopiera beställningen och skicka den till Claude i chatten.", "#ide/" + vald.id, "Öppna");
+  const stannat = forslag().find(i => i.bygge?.status === "fel"); if (stannat) return rad(`"${stannat.titel}" stannade`, stannat.bygge.text || "Bygget gick inte klart.", "#ide/" + stannat.id, "Öppna");
+  const vald = forslag().find(i => i.beslut === "vald" && !i.bygge && !filmko(i, "gor_film")); if (vald) return rad(`Gör "${vald.titel}"`, byggbar(vald) ? "Den är vald. Tryck Gör video längst ner på idén, så börjar datorn." : "Den är vald men inte påbörjad. Skicka beställningen till Claude i chatten.", "#ide/" + vald.id, "Öppna");
   if (nyaIdeer().length) return rad("Välj nästa video", `${antalIde(nyaIdeer().length)} väntar på ditt ja eller nej.`, "#ideer", "Se idéerna");
   return null;
 }
@@ -26,7 +27,7 @@ function scenkommentar(i, n) {
 }
 // En färdig text att klistra in i chatten, med alla dina val och kommentarer
 function bestallning(i) {
-  const n = scennoter(i.id), t = (pan("titlar", {})[i.id] || []).filter(x => x.p > 0).sort((a, b) => b.p - a.p), kl = new Set(pan("checklista", {})["kvar:" + i.id] || []), kvar = (i.kvar || []).filter(x => !kl.has(x)), plan = pan("kalender", []).find(x => x.ide === i.id);
+  const n = scennoter(i.id), t = (pan("titlar", {})[i.id] || []).filter(x => x.p > 0).sort((a, b) => b.p - a.p), kvar = agentkoll(i, i.kvar || []).filter(x => !x.ok).map(x => x.text), plan = pan("kalender", []).find(x => x.ide === i.id);
   return [`Bygg videon "${i.titel}" (idé ${i.id} i panelen).`, i.kommentar ? "Min kommentar: " + i.kommentar : "", ...Object.entries(n).map(([k, x]) => `Scen ${Number(k) + 1} (${tid(i.scener?.[k]?.fran || 0)}): ${x}`), t.length ? `Titel jag gillar mest: ${t[0].t}` : "", kvar.length ? "Kolla först: " + kvar.join("; ") : "", plan ? `Den ska ut ${dagtext(plan.datum)}${plan.tid ? " klockan " + plan.tid : ""}.` : ""].filter(Boolean).join("\n");
 }
 

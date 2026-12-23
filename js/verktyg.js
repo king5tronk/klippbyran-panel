@@ -1,24 +1,13 @@
 "use strict";
-// Verktyg och framsteg: uppladdningspaket, manuskoll, titelbyggare, namn, kostnader, genvägar, veckorapport och troféer
+// Verktyg och framsteg: utläggning, manuskoll, titelbyggare, namn, kostnader, genvägar, veckorapport och troféer
 
-// --- Uppladdningspaketet för en idé: titel, text och länk för varje plattform. Du laddar upp själv. ----------------
-const GRANS = {youtube: {titel: 100, text: 5000}, instagram: {text: 2200}, tiktok: {text: 2200}};
-const paket = id => pan("paket", {})[id] || {};
-const utelankar = id => Object.entries(paket(id)).filter(([p, x]) => PLATT[p] && x.url).map(([p, x]) => [p, x.url, x.ute]);
-function uppladdningspaket(i) {
-  const pk = paket(i.id), k = `pk${i.id}:`, ut = el("div", "jamfor");
-  for (const [p, namn] of Object.entries(PLATT)) {
-    const g = GRANS[p], box = el("div", "box", el("h3", "", namn)), sp = pk[p] || {}, varde = (f, std) => U(k + p + f) ?? sp[f] ?? std, falten = {};
-    const rad = (tag, f, etikett, std, max) => { const n = el("span", "sub"), [l, x] = falt(tag, etikett, varde(f, std), v => { U(k + p + f, v || " "); n.textContent = `${v.length} av ${max} tecken`; n.className = v.length > max ? "anm" : "sub"; }); n.textContent = `${x.value.length} av ${max} tecken`; falten[f] = x; return el("div", "", l, n, " ", knapp("Kopiera", "text", b => kopiera(x.value.trim(), b))); };
-    if (g.titel) box.append(rad("input", "titel", "Titel", i.titel, g.titel)); box.append(rad("textarea", "text", "Text och hashtags", "", g.text));
-    const mallar = pan("texter", []); if (mallar.length) box.append(valj("Lägg till en sparad text", [["", "Välj"], ...mallar.map(m => [m.id, m.namn])], "", id => { const m = mallar.find(x => x.id === id); if (m) { falten.text.value = (falten.text.value.trim() + "\n\n" + m.text).trim(); falten.text.dispatchEvent(new Event("input")); } }));
-    const [lu, u] = falt("input", "Länken när den ligger ute", varde("url", ""), v => U(k + p + "url", v || " ")); u.type = "url"; u.placeholder = "https://"; falten.url = u;
-    const upp = lank(LADDA_UPP[p], "btn", `Öppna ${namn}`); upp.target = "_blank"; upp.rel = "noopener";
-    box.append(lu, el("div", "knappar", knapp("Spara", "main", async b => { const url = u.value.trim(); if (url && !/^https:\/\/\S+\.\S+/.test(url)) return visaFel(b, "Länken ska börja med https://");
-      if (await andraPan("paket", {}, d => { const gammal = d[i.id]?.[p] || {}; d[i.id] = {...d[i.id], [p]: {...(g.titel ? {titel: falten.titel.value.trim()} : {}), text: falten.text.value.trim(), url, ute: url ? gammal.ute || Date.now() : null}}; return d; }, b)) { rensa(k + p); om(); rost(url && !sp.url ? `Ute på ${namn}. Snyggt!` : "Sparat"); if (url && !sp.url) konfetti(); } }), upp), sp.url ? (() => { const a = lank(sp.url, "", "Se inlägget"); a.target = "_blank"; a.rel = "noopener"; return el("div", "not bra", a); })() : "");
-    ut.append(box);
-  }
-  return el("section", "", el("h2", "", "Paketet för uppladdning"), el("p", "sub txt", "Skriv texterna här, kopiera dem och ladda upp filmen själv. Klistra in länken efteråt, så syns videon som ute i hela panelen."), ut);
+// --- Utläggningen: datorn skriver texterna och Buffer lägger ut. Ägaren godkänner bara filmen. -----------------------
+const utelankar = id => Object.entries(I.get(Number(id))?.bygge?.ute || {}).filter(([p, x]) => PLATT[p] && /^https:/.test(x?.url || "")).map(([p, x]) => [p, x.url, x.tid]);
+function utlaggning(i) {
+  const ute = utelankar(i.id), t = i.bygge?.texter || {}, god = filmbeslut(i) === "godkand";
+  return el("section", "", el("h2", "", "Utläggning"), el("div", "box", el("p", "txt", ute.length ? "Den här ligger ute." : P?.buffer ? (god ? "Filmen är godkänd och läggs ut genom Buffer." : "Buffer lägger ut den när du har godkänt filmen.") : "Den ska läggas ut genom Buffer när du har godkänt filmen. Buffer är inte kopplat än."),
+    ute.length ? el("div", "rad", ute.map(([p, url]) => { const a = lank(url, "btn", `Se på ${PLATT[p]}`); a.target = "_blank"; a.rel = "noopener"; return a; })) : "",
+    Object.keys(PLATT).some(p => t[p]) ? el("details", "", el("summary", "", "Läs texterna som följer med"), el("div", "platta", Object.entries(PLATT).filter(([p]) => t[p]).map(([p, n]) => el("div", "", el("h3", "", n), t[p].titel ? el("p", "txt", el("b", "", t[p].titel)) : "", el("p", "txt anteckning", t[p].text || ""))))) : ""));
 }
 
 // --- Manuskollen: räknar på manuset och säger vad som ser konstigt ut ---------------------------------------------------
@@ -31,7 +20,7 @@ function manuskoll(i) {
   const slut = s.at(-1).till; Math.abs(slut - i.sekunder) > 1 ? obs.push(`Scenerna slutar vid ${tid(slut)}, men videon ska vara ${i.sekunder} s.`) : bra.push(`Scenerna fyller hela videon, ${i.sekunder} s.`);
   const langa = s.filter(x => x.till - x.fran > 8); if (langa.length) obs.push(`${langa.length} ${langa.length === 1 ? "scen är" : "scener är"} längre än 8 s. Kolla att det händer nytt hela tiden.`);
   const utan = (i.fakta || []).filter(f => !f.lank).length; if (i.fakta?.length) utan ? obs.push(`${utan} av ${i.fakta.length} fakta har ingen länk till en källa.`) : bra.push(`Alla ${i.fakta.length} fakta har en källa.`);
-  if (i.kvar?.length) { const kl = (pan("checklista", {})["kvar:" + i.id] || []).length; kl < i.kvar.length ? obs.push(`${i.kvar.length - kl} av ${i.kvar.length} fakta är inte avprickade.`) : bra.push("Allt som skulle kollas är avprickat."); }
+  if (i.kvar?.length) { const kl = agentkoll(i, i.kvar).filter(x => x.ok).length; kl < i.kvar.length ? obs.push(`${i.kvar.length - kl} av ${i.kvar.length} saker kollar agenterna innan bygget.`) : bra.push("Agenterna har kollat allt som skulle kollas."); }
   return el("div", "box", el("h3", "", "Manuskoll"), obs.length ? el("ul", "", obs.map(x => el("li", "anm obs", x))) : "", el("ul", "", bra.map(x => el("li", "sub", x))), el("p", "sub", "Räknat på siffrorna i manuset. Den kan inte säga om fakta stämmer."));
 }
 
