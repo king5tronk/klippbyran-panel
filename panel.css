@@ -167,3 +167,5 @@ section>h2:not(:first-child),section>section{margin-top:12px}
 @media(max-width:400px){.plats b{font-size:10.5px;letter-spacing:-.2px}.labb{gap:18px 4px;padding-inline:8px}}
 .not,.logg{overflow-wrap:anywhere}.tillbaka{display:inline-flex;align-items:center;min-height:44px}th button{min-width:44px;justify-content:flex-start}th.t button{justify-content:flex-end}.logg details summary{min-height:36px;font-size:14px}
 .varme span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nastasteg{background:#161a22;color:#e8eef0;border-radius:6px;padding:16px;display:flex;gap:12px 20px;justify-content:space-between;align-items:center;flex-wrap:wrap;border:2px solid var(--fett)}.nastasteg>div{flex:1 1 240px}.nastasteg .sub{color:#f3bd3e;font-weight:600}.nastasteg h3{font:400 26px/1.1 var(--pix);margin:2px 0 4px}
+.lamp{font-style:normal}

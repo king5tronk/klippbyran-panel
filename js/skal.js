@@ -25,12 +25,12 @@ const SIDOR = () => ({
   logg: ["Logg", "Allt agenterna har gjort", logg],
   system: ["System", "Utseende, notiser, säkerhetskopia och kontakt", system],
   nytt: ["Nytt", "Allt som lagts till i panelen", nytt]});
-const DOLDA = {ide: ["ideer", id => sidIde(id)], video: ["videor", id => sidVideo(id)], agent: ["agenter", id => sidAgent(id)], mer: ["mer", () => mer()], jamfor: ["ideer", ids => jamfor(ids)]};
+const DOLDA = {ide: ["ideer", id => sidIde(id)], video: ["videor", id => sidVideo(id)], agent: ["agenter", id => sidAgent(id)], matt: ["statistik", u => sidMatt(u)], mer: ["mer", () => mer()], jamfor: ["ideer", ids => jamfor(ids)]};
 const GENVAG = {o: "oversikt", i: "ideer", v: "videor", a: "agenter", s: "statistik", k: "kalender", p: "planering", l: "logg"};
 
 let senast = "", sidnyckel = "", spelare = null;
 function rita() {
-  let [sida, arg] = (decodeURIComponent(location.hash.slice(1)) || vy.start || "oversikt").split("/");
+  const hel = decodeURIComponent(location.hash.slice(1)) || vy.start || "oversikt", snitt = hel.indexOf("/"); let sida = snitt < 0 ? hel : hel.slice(0, snitt), arg = snitt < 0 ? undefined : hel.slice(snitt + 1);
   if (sida === "studio") sida = "oversikt";
   const sidor = SIDOR(), flik = DOLDA[sida]?.[0] || (sidor[sida] ? sida : "oversikt");
   for (const a of $("nav").children) { const h = a.getAttribute("href").slice(1), har = h === flik || (h === "mer" && !["oversikt", "ideer", "videor", "agenter"].includes(flik)); har ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }
@@ -93,7 +93,7 @@ function snabbsok() {
   const [l, f] = falt("input", "Sök efter en sida, idé, video, agent eller händelse", "", () => visa()), ut = el("div", "traff"); f.type = "search"; f.autocomplete = "off";
   const d = dialog("Sök", l, ut); let vald = 0, rader = [];
   const allt = [...Object.entries(SIDOR()).map(([id, [n, t]]) => [n, "Sida", "#" + id, t]),
-    ["Ny egen idé", "Gör", () => { location.hash = "ideer"; setTimeout(nyIde, 60); }], ["Snabbval bland idéer", "Gör", () => { location.hash = "ideer"; setTimeout(snabbval, 60); }], ["Skriv ner något", "Gör", () => setTimeout(snabbny, 60)], ["Byt mellan ljust och mörkt", "Gör", bytTema], ["Uppdatera nu", "Gör", () => ladda()],
+    ["Ny egen idé", "Gör", () => { location.hash = "ideer"; setTimeout(nyIde, 60); }], ["Snabbval bland idéer", "Gör", () => { location.hash = "ideer"; setTimeout(snabbval, 60); }], ["Skriv ner något", "Gör", () => setTimeout(snabbny, 60)], ["Byt mellan ljust och mörkt", "Gör", bytTema], ["Uppdatera nu", "Gör", () => ladda()], ...utevideor().flatMap(o => o.l.filter(x => x.m).map(x => [o.titel, "Ute på " + PLATT[x.p], "#matt/" + encodeURIComponent(x.url)])),
     ...alla_forslag().map(i => [i.titel, i.kastad ? "I papperskorgen" : "Idé", "#ide/" + i.id, `${i.sv || ""} ${(i.etiketter || []).join(" ")} ${(i.scener || []).map(s => s.text).join(" ")}`]),
     ...videor().map(v => [v.titel, "Video", "#video/" + v.id, v.amne]), ...Object.keys(AGENTER).map(id => [NAMN(id), "Agent", "#agent/" + id, AGENTER[id][1]]),
     ...pan("namn", []).map(a => [a.namn, "Namnförslag", "#verktyg"]), ...pan("texter", []).map(a => [a.namn, "Text att kopiera", "#planering", a.text]), ...pan("anteckningar", []).map(a => [a.text.slice(0, 80), "Anteckning", "#planering", a.text]), ...pan("att_gora", []).map(a => [a.text, "Att göra", "#planering"]),
