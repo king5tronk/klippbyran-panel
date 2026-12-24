@@ -127,21 +127,24 @@ function verktyg() { $("sida").className = "tva"; return [el("section", "", namn
 
 // --- Framsteg: veckan och troféerna. Allt räknas på riktiga siffror. -----------------------------------------------------
 // Allt som ligger ute, samma titel på flera plattformar räknas en gång
+// Samma video kan ha flera länkar (shorts/ eller watch?v=, med eller utan utm). Videons id avgör, aldrig länken eller titeln.
+const videonyckel = url => { const m = /(?:shorts\/|[?&]v=|youtu\.be\/)([\w-]{11})/.exec(url) || /\/video\/(\d+)/.exec(url) || /\/(?:reels?|p)\/([\w-]+)/.exec(url); return m ? m[1] : String(url).replace(/[?#].*$/, "").replace(/\/$/, ""); };
+const idetitel = url => { const k = videonyckel(url); return forslag().find(i => utelankar(i.id).some(x => videonyckel(x[1]) === k))?.titel; };
 function utevideor() {
-  const g = new Map(), titelnyckel = t => sokbar(t).replace(/[^a-z0-9]+/g, " ").replace(/\b(19|20)\d\d\b/g, "").trim(), sista = new Map();
-  for (const m of MATT) if (m.video && mina(m)) sista.set(m.video, m);
-  const till = (titel, p, url, m, href) => { const k = titelnyckel(titel || url); const o = g.get(k) || {titel: titel || url, ute: null, l: []}; if (!o.l.some(x => x.url === url)) o.l.push({p, url, m}); const u = m?.data?.upplagd?.replace(/\+0000$/, "Z"); if (u && (!o.ute || Date.parse(u) < o.ute)) o.ute = Date.parse(u); o.href ||= href; g.set(k, o); };
-  for (const m of sista.values()) till(m.data?.titel, m.plattform, m.video, m);
-  for (const i of forslag()) for (const [p, url, t] of utelankar(i.id)) { till(i.titel, p, url, sista.get(url), "#ide/" + i.id); const o = g.get(titelnyckel(i.titel)); o.ute ||= t; }
-  for (const v of videor()) if (v.status === "publicerad") for (const [p, url] of Object.entries(v.lankar || {})) till(v.titel, p, url, sista.get(url), "#video/" + v.id);
+  const g = new Map(), titelnyckel = t => sokbar(t).replace(/[^a-z0-9]+/g, " ").replace(/\b(19|20)\d\d\b/g, "").trim(), sista = new Map(), agare = new Map();
+  for (const m of MATT) if (m.video && mina(m)) sista.set(videonyckel(m.video), m);
+  const till = (titel, p, url, m, href) => { const vk = videonyckel(url), k = agare.get(vk) || titelnyckel(titel || url); agare.set(vk, k); const o = g.get(k) || {titel: titel || url, ute: null, l: []}; if (!o.l.some(x => videonyckel(x.url) === vk)) o.l.push({p, url, m}); const u = m?.data?.upplagd?.replace(/\+0000$/, "Z"); if (u && (!o.ute || Date.parse(u) < o.ute)) o.ute = Date.parse(u); o.href ||= href; g.set(k, o); };
+  for (const i of forslag()) for (const [p, url, t] of utelankar(i.id)) { till(i.titel, p, url, sista.get(videonyckel(url)), "#ide/" + i.id); const o = g.get(titelnyckel(i.titel)); o.ute ||= t; }
+  for (const v of videor()) if (v.status === "publicerad") for (const [p, url] of Object.entries(v.lankar || {})) till(v.titel, p, url, sista.get(videonyckel(url)), "#video/" + v.id);
+  for (const m of sista.values()) till(m.data?.titel, m.plattform, m.video, m);        // sist, så att mätningen hamnar hos sin idé
   return [...g.values()].sort((a, b) => (b.ute || 0) - (a.ute || 0));
 }
 const uteantal = () => utevideor().length;
 const ytbild = url => { const id = /(?:shorts\/|v=|youtu\.be\/)([\w-]{11})/.exec(url || "")?.[1]; return id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : null; };
-function galleri() {
+function galleri() {                                    // ett kort per film, med alla plattformar på samma kort
   const l = utevideor(); if (!l.length) return "";
-  return el("section", "", el("h2", "", `Ute på kanalerna (${l.length})`), el("div", "galleri", l.slice(0, 24).map(o => { const b = o.l.map(x => ytbild(x.url)).find(Boolean), im = el("img"); im.loading = "lazy"; im.alt = ""; if (b) im.src = b; const vis = o.l.filter(x => x.m?.visningar != null), sum = vis.reduce((s, x) => s + x.m.visningar, 0), dagar = o.ute ? Math.max(1, (Date.now() - o.ute) / DYGN) : null;
-    return el("div", "box", b ? im : el("div", "ingen", figur("rod_blodkropp", 56)), el("b", "txt", o.titel), el("p", "sub", [o.ute ? nar(o.ute) : "", vis.length ? `${tal(sum)} visningar` : "Visningar saknas", vis.length && dagar > 1 ? `${tal(Math.round(sum / dagar * 10) / 10)} om dagen` : ""].filter(Boolean).join(". ")), el("div", "lampor", o.l.map(x => { const t = PLATT[x.p] + (x.m?.visningar != null ? ` ${kort(x.m.visningar)}` : ""); if (x.m) return lank("#matt/" + encodeURIComponent(x.url), "lamp", t); const a = lank(/^https:/.test(x.url) ? x.url : "#", "lamp", t); a.target = "_blank"; a.rel = "noopener"; return a; })), o.href ? lank(o.href, "", "Öppna") : ""); })));
+  return el("section", "", el("h2", "", `Utlagda (${l.length})`), perSerie(l.slice(0, 24).map(o => ({...o, kanal: I.get(Number(o.href?.match(/^#ide\/(\d+)/)?.[1]))?.kanal})), gr => el("div", "galleri", gr.map(o => { const b = o.l.map(x => ytbild(x.url)).find(Boolean), im = el("img"); im.loading = "lazy"; im.alt = ""; if (b) im.src = b; const vis = o.l.filter(x => x.m?.visningar != null), sum = vis.reduce((s, x) => s + x.m.visningar, 0), dagar = o.ute ? Math.max(1, (Date.now() - o.ute) / DYGN) : null;
+    return el("div", "box", b ? im : el("div", "ingen", figur("rod_blodkropp", 56)), el("b", "txt", o.titel), el("p", "sub", [o.ute ? nar(o.ute) : "", vis.length ? `${tal(sum)} visningar` : "Visningar saknas", vis.length && dagar > 1 ? `${tal(Math.round(sum / dagar * 10) / 10)} om dagen` : ""].filter(Boolean).join(". ")), el("div", "lampor", o.l.map(x => { const t = PLATT[x.p] + (x.m?.visningar != null ? ` ${kort(x.m.visningar)}` : ""); if (x.m) return lank("#matt/" + encodeURIComponent(x.m.video), "lamp", t); const a = lank(/^https:/.test(x.url) ? x.url : "#", "lamp", t); a.target = "_blank"; a.rel = "noopener"; return a; })), o.href ? lank(o.href, "", "Öppna") : ""); }))));
 }
 // Ett år i rutor: en ruta per dag, mörkare ju fler som lades ut
 function arskarta() {

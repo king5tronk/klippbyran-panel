@@ -63,6 +63,13 @@ function ritaLive() {
 }
 // Klockan som tickar varje sekund. Element med data-fran visar hur länge sedan det var.
 setInterval(() => { if (!jag || document.hidden) return; ritaLive(); for (const e of document.querySelectorAll("[data-fran-tid]")) e.textContent = hur((Date.now() - Number(e.dataset.franTid)) / 1000); }, 1000);
+// En öppen flik hämtar själv en ny version av panelen, men aldrig mitt i en film, en ruta eller när du skriver. Utkast sparas ändå.
+let nyversion = false;
+async function kollaVersion() {
+  if (!nyversion) try { const r = await fetch("index.html?" + Date.now(), {cache: "no-store"}), v = r.ok && (await r.text()).match(/bas\.js\?v=(\d+)/)?.[1]; nyversion = !!v && !!VERSION && Number(v) > Number(VERSION); } catch { return; }
+  if (nyversion && !document.querySelector("dialog[open]") && !document.activeElement?.matches("input,textarea,select") && ![...document.querySelectorAll("video,audio")].some(x => !x.paused)) location.reload();
+}
+setInterval(kollaVersion, 120000); document.addEventListener("visibilitychange", () => { if (!document.hidden) kollaVersion(); });
 const tickar = t => { const e = el("span", "", hur((Date.now() - t) / 1000)); e.dataset.franTid = t; return e; };
 
 function ritaLage() {

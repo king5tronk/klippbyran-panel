@@ -22,16 +22,15 @@ function nyVideo(id) {
   return f;
 }
 
-const filmlista = filmer => el("section", "", el("h2", "", "3D-filmer"), el("p", "sub txt", "Filmerna som byggs i Blender av en idé. Öppna en för att titta, kommentera och godkänna."), perSerie(filmer, g => el("div", "lista", g.map(i => lank("#ide/" + i.id, "rad-l", figur("rod_blodkropp"), el("div", "", el("h3", "", i.titel), el("div", "lampor", lampor(i, true)), el("p", "sub", i.bygge.text || "")), el("span", "pil", "›"))))));
+const filmlista = filmer => el("section", "", el("h2", "", "3D-filmer"), el("p", "sub txt", "Filmerna som byggs i Blender av en idé. Öppna en för att titta, kommentera och godkänna. När de är ute flyttas de till Utlagda."), perSerie(filmer, g => el("div", "lista", g.map(i => lank("#ide/" + i.id, "rad-l", figur("rod_blodkropp"), el("div", "", el("h3", "", i.titel), el("div", "lampor", lampor(i, true)), el("p", "sub", i.bygge.text || "")), el("span", "pil", "›"))))));
 function sidVideor(_, m) {
   const alla = videor(), q = sokbar(U("vid:sok")), i_ = v => !q || sokbar(v.titel + " " + v.amne).includes(q), pagar = alla.filter(v => !["publicerad", "arkiverad"].includes(v.status)), klara = alla.filter(v => v.status === "publicerad"), ark = alla.filter(v => v.status === "arkiverad");
   const filmer = forslag().filter(i => i.bygge), ut = [], plats = el("div");
   const [l, f] = falt("input", "Sök bland videorna", U("vid:sok"), x => { U("vid:sok", x); om(); }); f.type = "search";
   const tavla = vy.vidVy === "tavla";
   plats.append(!pagar.filter(i_).length ? el("div", "box", el("p", "sub", "Inga videor på gång hos agenterna.")) : tavla ? el("div", "band", FLODE.slice(0, 6).map(([n, steg]) => el("div", pagar.some(v => steg.includes(v.status) && dinTur(v)) ? "du" : "", el("b", "", n), pagar.filter(v => steg.includes(v.status)).filter(i_).map(v => lank("#video/" + v.id, "", v.titel, el("div", "sub", v.fel ? "Stannat på ett fel" : DU[v.status] || GOR[v.status])))))) : el("div", "lista", pagar.filter(i_).map(videorad)));
-  if (filmer.length) ut.push(filmlista(filmer));
+  const kvar = filmer.filter(i => !utelankar(i.id).length); if (kvar.length) ut.push(filmlista(kvar)); ut.push(galleri());
   ut.push(!pagar.length ? el("section", "", el("h2", "", "Ny film"), nyVideo("ny")) : el("section", "", el("div", "rad", el("h2", "", "Gamla 2D-videor"), piller([["lista", "Lista"], ["tavla", "Tavla"]], tavla ? "tavla" : "lista", x => { sattVy("vidVy", x); om(); }, "Vy")), alla.length > 5 ? l : "", plats, nyVideo("ny")));
-  ut.push(galleri());
   if (klara.length) ut.push(el("section", "", el("h2", "", "Publicerade"), el("div", "box", tabell(klara.filter(i_), [{namn: "Video", v: v => v.titel, visa: v => lank("#video/" + v.id, "", v.titel)}, {namn: "Ute på", v: v => Object.keys(v.lankar || {}).map(p => PLATT[p]).join(", ")}, {namn: "Visningar (YouTube)", t: 1, v: v => v.visningar?.tid ? v.visningar.youtube : null}, {namn: "Gilla", t: 1, v: v => v.visningar?.tid ? v.visningar.gilla : null}], {nyckel: "ute"}))));
   if (ark.length) ut.push(veck("ark", `Arkiverade (${ark.length})`, el("div", "lista", ark.map(videorad))));
   return ut;
