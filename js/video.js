@@ -22,7 +22,7 @@ function nyVideo(id) {
   return f;
 }
 
-const filmlista = filmer => el("section", "", el("h2", "", "3D-filmer"), el("p", "sub txt", "Filmerna som byggs i Blender av en idé. Öppna en för att titta, kommentera och godkänna."), el("div", "lista", filmer.map(i => lank("#ide/" + i.id, "rad-l", figur("rod_blodkropp"), el("div", "", el("h3", "", i.titel), el("div", "lampor", lampor(i, true)), el("p", "sub", i.bygge.text || "")), el("span", "pil", "›")))));
+const filmlista = filmer => el("section", "", el("h2", "", "3D-filmer"), el("p", "sub txt", "Filmerna som byggs i Blender av en idé. Öppna en för att titta, kommentera och godkänna."), perSerie(filmer, g => el("div", "lista", g.map(i => lank("#ide/" + i.id, "rad-l", figur("rod_blodkropp"), el("div", "", el("h3", "", i.titel), el("div", "lampor", lampor(i, true)), el("p", "sub", i.bygge.text || "")), el("span", "pil", "›"))))));
 function sidVideor(_, m) {
   const alla = videor(), q = sokbar(U("vid:sok")), i_ = v => !q || sokbar(v.titel + " " + v.amne).includes(q), pagar = alla.filter(v => !["publicerad", "arkiverad"].includes(v.status)), klara = alla.filter(v => v.status === "publicerad"), ark = alla.filter(v => v.status === "arkiverad");
   const filmer = forslag().filter(i => i.bygge), ut = [], plats = el("div");

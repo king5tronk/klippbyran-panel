@@ -186,3 +186,6 @@ section>h2:not(:first-child),section>section{margin-top:12px}
 @media(min-width:700px){.utkast{grid-template-columns:270px minmax(0,1fr);align-items:start}}
 dialog.bred{width:min(1000px,calc(100vw - 24px))}.trekort{display:grid;gap:20px;grid-template-columns:repeat(3,minmax(0,1fr))}.trekort>.platta{align-content:start;gap:8px}.trekort h3{margin:0}
 @media(max-width:760px){.trekort{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.trekort>.platta{flex:0 0 78%;scroll-snap-align:start}}
+.lamp.serie{background:#2b5f9e;color:#fff}.lamp.serie.if{background:#6b3fa0}
+.seriegrupp{display:grid;gap:8px;border-left:6px solid #2b5f9e;padding-left:12px;min-width:0}.seriegrupp.if{border-color:#8a5cc4}.serier,.seriegrupp+.seriegrupp{margin-top:6px}.serier{display:grid;gap:20px}
+.seriegrupp>h3{font:400 24px/1.1 var(--pix)}
