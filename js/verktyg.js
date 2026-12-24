@@ -141,10 +141,12 @@ function utevideor() {
 }
 const uteantal = () => utevideor().length;
 const ytbild = url => { const id = /(?:shorts\/|v=|youtu\.be\/)([\w-]{11})/.exec(url || "")?.[1]; return id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : null; };
+// Plattformar där filmen fortfarande väntar i Buffer
+const planrader = o => Object.entries(I.get(Number(o.href?.match(/^#ide\/(\d+)/)?.[1]))?.bygge?.plan?.plattformar || {}).filter(([p, x]) => PLATT[p] && x.status === "planerad" && x.tid && !o.l.some(y => y.p === p)).sort((a, b) => a[1].tid - b[1].tid).map(([p, x]) => el("p", "sub", `${PLATT[p]} ${klockslag(x.tid)}`));
 function galleri() {                                    // ett kort per film, med alla plattformar på samma kort
   const l = utevideor(); if (!l.length) return "";
   return el("section", "", el("h2", "", `Utlagda (${l.length})`), perSerie(l.slice(0, 24).map(o => ({...o, kanal: I.get(Number(o.href?.match(/^#ide\/(\d+)/)?.[1]))?.kanal})), gr => el("div", "galleri", gr.map(o => { const b = o.l.map(x => ytbild(x.url)).find(Boolean), im = el("img"); im.loading = "lazy"; im.alt = ""; if (b) im.src = b; const vis = o.l.filter(x => x.m?.visningar != null), sum = vis.reduce((s, x) => s + x.m.visningar, 0), dagar = o.ute ? Math.max(1, (Date.now() - o.ute) / DYGN) : null;
-    return el("div", "box", b ? im : el("div", "ingen", figur("rod_blodkropp", 56)), el("b", "txt", o.titel), el("p", "sub", [o.ute ? nar(o.ute) : "", vis.length ? `${tal(sum)} visningar` : "Visningar saknas", vis.length && dagar > 1 ? `${tal(Math.round(sum / dagar * 10) / 10)} om dagen` : ""].filter(Boolean).join(". ")), el("div", "lampor", o.l.map(x => { const t = PLATT[x.p] + (x.m?.visningar != null ? ` ${kort(x.m.visningar)}` : ""); if (x.m) return lank("#matt/" + encodeURIComponent(x.m.video), "lamp", t); const a = lank(/^https:/.test(x.url) ? x.url : "#", "lamp", t); a.target = "_blank"; a.rel = "noopener"; return a; })), o.href ? lank(o.href, "", "Öppna") : ""); }))));
+    return el("div", "box", b ? im : el("div", "ingen", figur("rod_blodkropp", 56)), el("b", "txt", o.titel), el("p", "sub", [o.ute ? nar(o.ute) : "", vis.length ? `${tal(sum)} visningar` : "Visningar saknas", vis.length && dagar > 1 ? `${tal(Math.round(sum / dagar * 10) / 10)} om dagen` : ""].filter(Boolean).join(". ")), el("div", "lampor", o.l.map(x => { const t = PLATT[x.p] + (x.m?.visningar != null ? ` ${kort(x.m.visningar)}` : ""); if (x.m) return lank("#matt/" + encodeURIComponent(x.m.video), "lamp", t); const a = lank(/^https:/.test(x.url) ? x.url : "#", "lamp", t); a.target = "_blank"; a.rel = "noopener"; return a; })), ...planrader(o), o.href ? lank(o.href, "", "Öppna") : ""); }))));
 }
 // Ett år i rutor: en ruta per dag, mörkare ju fler som lades ut
 function arskarta() {
