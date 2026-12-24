@@ -40,6 +40,8 @@ const omslagsrad = (i, p) => { const ms = i.bygge.omslagsruta?.[p]; return p ===
 // Allt innan den läggs ut, på ett ställe: så blir inläggen, när ska de ut, och ett tryck som godkänner. Bara det trycket lägger ut något.
 function forhandsvisa(i) {
   const ver = i.bygge?.version || 1, texter = i.bygge?.texter || {}, finns = Object.keys(PLATT).filter(p => texter[p]), kan_ = kanLaggaUt(i), oklara = filmnoter(i).filter(n => !["svar", "klar"].includes(i.bygge.svar?.[n.id]?.status)).length;
+  // Med lagg_ut_samtidigt räknar datorn ut nästa lediga kväll, klockan 19 i New York, och alla plattformar får samma tid.
+  const samma = !!P?.kan?.includes("lagg_ut_samtidigt"), gemensam = ideKanal(i).nasta_tid;
   const iko = !!P?.kan?.includes("lagg_ut_ko"), nasta = Object.entries(ideKanal(i).bufferschema || {}).filter(([p, x]) => PLATT[p] && x?.nasta);
   const hinder = () => { const nu = I.get(i.id); return (nu?.bygge?.version || 1) !== ver ? "Det har kommit en ny version. Stäng och titta på den först." : filmko(nu, "lagg_ut") || nu.bygge.plan && nu.bygge.plan.status !== "fel" ? "Den är redan skickad." : ""; };
   const godkann = b => andraPan("filmbeslut", {}, d => { d[i.id] = {beslut: "godkand", version: ver, tid: Date.now()}; return d; }, b);
@@ -53,7 +55,7 @@ function forhandsvisa(i) {
     oklara ? el("p", "anm obs", `${oklara} ${oklara === 1 ? "kommentar är inte åtgärdad" : "kommentarer är inte åtgärdade"} än. Lägger du ut nu kommer ändringen inte med.`) : "",
     kan_ && finns.length && !iko ? l : "", kan_ ? "" : el("p", "txt", `${ideKanal(i).saknas || "Utläggningen genom Buffer är inte igång än."} Godkänner du nu sparas det, och du väljer tid här när den är igång.`),
     el("div", "rad", kan_ && finns.length ? knapp("Godkänn och lägg ut", "main", b => skick(b, iko ? null : new Date(f.value).getTime())) : "", kan_ && finns.length && !iko ? nu : "", bara),
-    kan_ && finns.length && iko ? el("p", "txt", nasta.length ? `Buffer lägger ut den på nästa lediga tid: ${nasta.map(([p, x]) => `${PLATT[p]} ${klockslag(x.nasta)}`).join(", ")}.` : "Buffer lägger ut den på nästa lediga tid i ditt schema.", nasta.length > 1 ? " Dagarna kan skilja sig mellan apparna." : "") : "",
+    kan_ && finns.length && iko && samma ? el("p", "txt", gemensam ? `Den läggs ut ${klockslag(gemensam)}, på alla plattformar samtidigt.` : "Den läggs ut nästa lediga kväll, på alla plattformar samtidigt.", ` Då är klockan ${P.utlaggningstid?.klockan || "19:00"} i New York.`) : kan_ && finns.length && iko ? el("p", "txt", nasta.length ? `Buffer lägger ut den på nästa lediga tid: ${nasta.map(([p, x]) => `${PLATT[p]} ${klockslag(x.nasta)}`).join(", ")}.` : "Buffer lägger ut den på nästa lediga tid i ditt schema.", nasta.length > 1 ? " Dagarna kan skilja sig mellan apparna." : "") : "",
     kan_ && finns.length && iko ? el("details", "", el("summary", "", "Välj en egen tid i stället"), el("div", "platta", l, el("div", "rad", knapp("Lägg ut den tiden", "", b => skick(b, new Date(f.value).getTime())), nu))) : "",
     kan_ && finns.length ? el("p", "sub", `Version ${ver} läggs ut på ${finns.map(p => PLATT[p]).join(", ")}. Du kan stoppa den fram till tiden du valt.`) : ""));
   d.classList.add("bred");
