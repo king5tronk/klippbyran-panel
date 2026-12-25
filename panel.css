@@ -191,3 +191,5 @@ dialog.bred{width:min(1000px,calc(100vw - 24px))}.trekort{display:grid;gap:20px;
 .byggrad,.gordel.byggrad{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;justify-items:stretch;gap:6px 14px;padding:8px 14px 10px;border:2px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);text-decoration:none}
 a.byggrad:hover{border-color:var(--ink)}.byggtext{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;font-size:15px;overflow-wrap:anywhere}.byggpct{font:400 24px/1 var(--pix);font-variant-numeric:tabular-nums;white-space:nowrap}
 .byggrad .gormatare{grid-column:1/-1;height:8px;border:0;background:var(--line)}.byggrad button.text{font-size:14px}
+.rutor.serierutor{grid-template-columns:repeat(2,minmax(0,1fr))}
+.serierutor .seriegrupp{margin-top:0}

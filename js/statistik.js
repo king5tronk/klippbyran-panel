@@ -7,7 +7,14 @@ const handskrivna = () => pan("siffror", []).map(s => ({...s, t: Date.parse(s.da
 const allakonton = () => { const l = P?.kanaler ? Object.values(P.kanaler).flatMap(k => k.konton || []) : P?.konton || []; return l.filter(k => k.konto); };
 // Bara de konton som är anslutna i Buffer räknas. Andra konton i byrån mäts, men visas inte här.
 const pixelkonton = () => allakonton().length ? new Set(allakonton().map(k => k.plattform + "|" + k.konto)) : null;
-const mina = m => { const k = pixelkonton(); return !k || m.hand || k.has(m.plattform + "|" + m.konto); };
+// Under Statistik kan man titta på bara den ena serien. Då är statSerie satt medan sidan ritas.
+let statSerie = "";
+const serieAv = m => Object.entries(P?.kanaler || {}).find(([, k]) => (k.konton || []).some(x => x.plattform === m.plattform && x.konto === m.konto))?.[0];
+const mina = m => { if (statSerie) return serieAv(m) === statSerie; const k = pixelkonton(); return !k || m.hand || k.has(m.plattform + "|" + m.konto); };
+const forSerie = (id, fn) => { const fore = statSerie; statSerie = id; try { return fn(); } finally { statSerie = fore; } };
+const SERIENAMN = () => SERIER.filter(([id]) => P?.kanaler?.[id]);
+// Seriernas siffror bredvid varandra, så att det syns vilken som går bäst
+const serierutor = () => SERIENAMN().map(([id, namn]) => { const s = forSerie(id, kanalsiffror), knapp_ = ruta(null, s.visningar == null ? "–" : tal(s.visningar), namn, s.visningar == null ? "Inga visningar mätta än" : `visningar${s.foljare != null ? `, ${tal(s.foljare)} följare` : ""}`); return el("div", "seriegrupp " + id, knapp_); });
 const matningar = () => [...MATT, ...handskrivna()].filter(mina).sort((a, b) => a.t - b.t);
 // Ett kontos eller en videos mätningar i tidsordning
 function grupper(egenskap, video) { const g = new Map(); for (const m of matningar()) if (!!m.video === video && m[egenskap] != null) { const k = m.plattform + "|" + m.konto + (video ? "|" + m.video : ""); g.has(k) || g.set(k, []); g.get(k).push(m); } return g; }
@@ -25,15 +32,17 @@ function okning(egenskap, sedan) {
 }
 function kanalsiffror() {
   const nu = Date.now(), v = summa("visningar").at(-1), f = summa("foljare").at(-1); let vis = v ? v[1] : null;
-  if (vis === null) { const yt = videor().filter(x => x.visningar?.tid); if (yt.length) vis = yt.reduce((s, x) => s + (x.visningar.youtube || 0), 0); }
+  if (vis === null && !statSerie) { const yt = videor().filter(x => x.visningar?.tid); if (yt.length) vis = yt.reduce((s, x) => s + (x.visningar.youtube || 0), 0); }
   return {visningar: vis, foljare: f ? f[1] : null, nya24: okning("visningar", nu - DYGN), nya7: okning("visningar", nu - 7 * DYGN), foljare7: okning("foljare", nu - 7 * DYGN), gilla: summa("gilla").at(-1)?.[1] ?? null, kommentarer: summa("kommentarer").at(-1)?.[1] ?? null};
 }
 const perDag = (egenskap, dagar) => { const s = summa(egenskap), ut = []; for (let i = dagar - 1; i >= 0; i--) { const slut = new Date(); slut.setHours(24, 0, 0, 0); const b = slut - i * DYGN, a = b - DYGN, f = s.filter(p => p[0] < a).at(-1), e = s.filter(p => p[0] < b).at(-1); ut.push([a, f && e && e[0] >= a && f[2] === e[2] ? e[1] - f[1] : null]); } return ut; };
 
-function statistik() {
+function statistik() { const v = SERIENAMN().length > 1 && SERIENAMN().some(([id]) => id === vy.statSerie) ? vy.statSerie : ""; return forSerie(v, statistiksida); }
+function statistiksida() {
   const st = kanalsiffror(), per = vy.statTid || "30", start_ = per === "allt" ? 0 : Date.now() - Number(per) * DYGN, plattar = Object.keys(PLATT).filter(p => matningar().some(m => m.plattform === p));
   const ut = [el("section", "", el("h2", "", "Statistik"), el("div", "rutor", ruta(null, st.visningar == null ? "–" : tal(st.visningar), "Visningar totalt", st.nya7 != null ? `+${kort(st.nya7)} på 7 dagar` : ""), ruta(null, st.foljare == null ? "–" : tal(st.foljare), "Följare", st.foljare7 != null ? `${st.foljare7 >= 0 ? "+" : ""}${tal(st.foljare7)} på 7 dagar` : ""),
     ruta(null, st.gilla == null ? "–" : tal(st.gilla), "Gilla", st.gilla != null && st.visningar ? `${tal(Math.round(st.gilla / st.visningar * 1000) / 10)} per 100 visningar` : ""), ruta(null, st.kommentarer == null ? "–" : tal(st.kommentarer), "Kommentarer", st.kommentarer != null && st.visningar ? `${tal(Math.round(st.kommentarer / st.visningar * 10000) / 10)} per 1 000 visningar` : "")))];
+  if (SERIENAMN().length > 1) { ut[0].children[0].after(piller([["", "Båda serierna"], ...SERIENAMN()], statSerie, x => { sattVy("statSerie", x); om(); }, "Serie")); if (!statSerie) ut[0].append(el("div", "rutor serierutor", serierutor())); }
   const utan = Object.keys(PLATT).filter(p => MATT.some(m => m.plattform === p && mina(m)) && !matningar().some(m => m.plattform === p && m.visningar != null)); if (utan.length) ut[0].append(el("p", "sub txt", `${utan.map(p => PLATT[p]).join(" och ")} lämnar inte ut visningar till panelen än, så de är inte med i summan. Du kan skriva in dem själv längst ner.`));
   for (const [k, f] of Object.entries(matfel).filter(([k]) => !allakonton().length || allakonton().some(x => k.includes(x.konto)))) ut[0].append(el("p", "anm", `${k} gick inte att mäta senast: ${felsvar(String(f))}`));
   if (!matningar().length) ut[0].append(el("div", "not", el("b", "", "Inga siffror än"), el("span", "txt", "Datorn mäter visningar och följare varje timme när kontona är kopplade och videor ligger ute. Siffror som plattformen inte lämnar ut kan du skriva in själv längst ner. Tills dess visas ett streck, aldrig en påhittad siffra.")));
@@ -53,8 +62,11 @@ function statistik() {
   // Jämför hur snabbt videor växer, räknat från första mätningen
     const vax = rader.filter(r => r.alla.filter(m => m.visningar != null).length > 2).sort((a, b) => b.sista.t - a.sista.t).slice(0, 3); if (vax.length > 1) ut.push(el("section", "", el("h2", "", "Starten för de tre senaste"), el("p", "sub", "Visningar under de första 48 timmarna efter första mätningen."), el("div", "box", staplar(vax.map(r => { const t0 = r.alla[0].t, s = r.alla.filter(m => m.t <= t0 + 2 * DYGN && m.visningar != null).at(-1); return {namn: `${r.titel || r.url} (${hur((s.t - t0) / 1000)})`, v: s.visningar}; }))))); }
   // Konton
-  const kon = new Map(); for (const m of matningar()) if (!m.video) kon.set(m.plattform + "|" + m.konto, {...kon.get(m.plattform + "|" + m.konto), ...Object.fromEntries(Object.entries(m).filter(([, v]) => v != null))}); for (const k of allakonton()) if (!kon.has(k.plattform + "|" + k.konto)) kon.set(k.plattform + "|" + k.konto, k);
-  ut.push(el("section", "", el("h2", "", "Konton"), kon.size ? el("div", "rutor", [...kon.values()].map(k => ruta(null, k.foljare == null ? "–" : kort(k.foljare), `${PLATT[k.plattform] || k.plattform}, ${k.konto}`, [k.visningar != null ? `${kort(k.visningar)} visningar` : k.kopplad === false ? "Inte kopplat än" : "Visningar saknas", k.t ? `${k.hand ? "Skrivet för hand" : "Mätt"} ${nar(k.t)}` : ""].filter(Boolean).join(". ")))) : tomt("Inga konton är kopplade till panelen än."), handsiffror()));
+  const kon = new Map(); for (const m of matningar()) if (!m.video) kon.set(m.plattform + "|" + m.konto, {...kon.get(m.plattform + "|" + m.konto), ...Object.fromEntries(Object.entries(m).filter(([, v]) => v != null))}); for (const k of allakonton()) if ((!statSerie || serieAv(k) === statSerie) && !kon.get(k.plattform + "|" + k.konto)) kon.set(k.plattform + "|" + k.konto, k);
+  const lage = k => k.visningar != null ? `${kort(k.visningar)} visningar` : P?.kanaler?.[serieAv(k)]?.buffer && !k.t ? "Siffrorna kommer när första filmen är ute" : k.kopplad === false ? "Inte kopplat än" : "Visningar saknas";
+  const rutor_ = l => el("div", "rutor", l.map(k => ruta(null, k.foljare == null ? "–" : kort(k.foljare), `${PLATT[k.plattform] || k.plattform}, ${k.konto}`, [k.foljare == null ? "Följare saknas" : "följare", lage(k), k.t ? `${k.hand ? "Skrivet för hand" : "Mätt"} ${nar(k.t)}` : ""].filter(Boolean).join(". "))));
+  const alla_ = [...kon.values()], grupper_ = [...SERIENAMN(), ["", "Övriga"]].map(([id, namn]) => [alla_.filter(k => (serieAv(k) || "") === id), id, namn]).filter(x => x[0].length);
+  ut.push(el("section", "", el("h2", "", "Konton"), !kon.size ? tomt("Inga konton är kopplade till panelen än.") : grupper_.length > 1 || statSerie ? el("div", "serier", grupper_.map(([l, id, namn]) => el("div", "seriegrupp " + id, el("h3", "", namn), rutor_(l)))) : rutor_(alla_), handsiffror()));
   return ut;
 }
 function handsiffror() {
