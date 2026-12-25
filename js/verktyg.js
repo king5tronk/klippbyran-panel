@@ -9,7 +9,10 @@ const falttid = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().sli
 const klockslag = ms => new Date(ms).toLocaleString("sv-SE", {weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"});
 // Biologi och if har var sin kanal med egna konton och eget Buffer. Saknas uppgiften är det biologi.
 const ideKanal = i => P?.kanaler?.[i.kanal || "biologi"] || (i.kanal && i.kanal !== "biologi" ? {namn: "If-videorna", konton: [], buffer: false, saknas: "Kanalens konton är inte kopplade än.", bufferschema: null} : {namn: P?.namn, konton: P?.konton || [], buffer: true, saknas: null, bufferschema: P?.bufferschema});
-const kanLaggaUt = i => !!P?.kan?.includes("lagg_ut") && !!ideKanal(i).buffer;
+// Medan en ny version görs går den gamla att titta på men inte att lägga ut
+const gorsom = i => i.bygge?.status === "byggs" && !!i.bygge.film;
+const kanLaggaUt = i => !!P?.kan?.includes("lagg_ut") && !!ideKanal(i).buffer && !gorsom(i);
+const varforInteUt = i => gorsom(i) ? "En ny version görs, så den här gamla går inte att lägga ut." : ideKanal(i).saknas;
 const LAGE = {planerad: "Planerad", laggs_ut: "Läggs ut nu", klar: "Ute", fel: "Fel"};
 function utlaggning(i) {
   const ute = utelankar(i.id), plan = i.bygge?.plan, kan_ = kanLaggaUt(i), ko = filmko(i, "lagg_ut"), stopp = filmko(i, "stoppa_ut"), ver = i.bygge?.version || 1, ut = el("div", "box");
@@ -18,7 +21,7 @@ function utlaggning(i) {
   if (ko) ut.append(el("p", "txt", igang() ? "Skickat. Datorn lägger in den i Buffer nu." : "Skickat. Datorn lägger in den i Buffer när den är på."));
   if (kan_ && (ko || plan?.status === "planerad")) { const s = knapp(stopp ? "Stoppas" : "Stoppa utläggningen", "", b => skicka({vad: "stoppa_ut", forslag: i.id}, b).then(ok => ok && om())); s.disabled = stopp; ut.append(el("div", "rad", s)); }
   else if (!ute.length && (!plan || plan.status === "fel")) {
-    ut.append(el("p", "txt", kan_ ? "Se hur den blir på YouTube, Instagram och TikTok och välj när den ska ut." : `${ideKanal(i).saknas || "Utläggningen genom Buffer är inte igång än."} Du kan se hur den blir redan nu.`));
+    ut.append(el("p", "txt", kan_ ? "Se hur den blir på YouTube, Instagram och TikTok och välj när den ska ut." : `${varforInteUt(i) || "Utläggningen genom Buffer är inte igång än."} Du kan se hur den blir redan nu.`));
     ut.append(el("div", "rad", knapp("Förhandsvisa och lägg ut", "main", () => forhandsvisa(i))));
   }
   return el("section", "", el("h2", "", "Utläggning"), ut, inlagg(i));
@@ -43,7 +46,7 @@ function forhandsvisa(i) {
   // Med lagg_ut_samtidigt räknar datorn ut nästa lediga kväll, klockan 19 i New York, och alla plattformar får samma tid.
   const samma = !!P?.kan?.includes("lagg_ut_samtidigt"), gemensam = ideKanal(i).nasta_tid;
   const iko = !!P?.kan?.includes("lagg_ut_ko"), nasta = Object.entries(ideKanal(i).bufferschema || {}).filter(([p, x]) => PLATT[p] && x?.nasta);
-  const hinder = () => { const nu = I.get(i.id); return (nu?.bygge?.version || 1) !== ver ? "Det har kommit en ny version. Stäng och titta på den först." : filmko(nu, "lagg_ut") || nu.bygge.plan && nu.bygge.plan.status !== "fel" ? "Den är redan skickad." : ""; };
+  const hinder = () => { const nu = I.get(i.id); return (nu?.bygge?.version || 1) !== ver ? "Det har kommit en ny version. Stäng och titta på den först." : gorsom(nu) ? varforInteUt(nu) : filmko(nu, "lagg_ut") || nu.bygge.plan && nu.bygge.plan.status !== "fel" ? "Den är redan skickad." : ""; };
   const godkann = b => andraPan("filmbeslut", {}, d => { d[i.id] = {beslut: "godkand", version: ver, tid: Date.now()}; return d; }, b);
   const [l, f] = falt("input", "När ska den ut?", falttid(nastatid()), () => {}); f.type = "datetime-local";
   const skick = async (b, tid) => { const h = hinder(); if (h) return visaFel(b, h); if (tid !== null && !(tid > Date.now() - 6e4)) return visaFel(b, "Välj en tid som inte har varit."); b.disabled = true;
@@ -53,7 +56,7 @@ function forhandsvisa(i) {
   const d = dialog("Så här blir inläggen", el("div", "platta",
     finns.length ? el("div", "trekort", finns.map(p => el("div", "platta", el("h3", "", PLATT[p]), mobilbild(i, p), el("p", "sub", omslagsrad(i, p)), el("details", "", el("summary", "", "Hela texten"), p === "youtube" ? el("p", "txt", el("b", "", texter[p].titel)) : "", el("p", "txt anteckning", texter[p].text))))) : el("p", "anm", "Texterna är inte skrivna än, så den kan inte läggas ut."),
     oklara ? el("p", "anm obs", `${oklara} ${oklara === 1 ? "kommentar är inte åtgärdad" : "kommentarer är inte åtgärdade"} än. Lägger du ut nu kommer ändringen inte med.`) : "",
-    kan_ && finns.length && !iko ? l : "", kan_ ? "" : el("p", "txt", `${ideKanal(i).saknas || "Utläggningen genom Buffer är inte igång än."} Godkänner du nu sparas det, och du väljer tid här när den är igång.`),
+    kan_ && finns.length && !iko ? l : "", kan_ ? "" : el("p", "txt", `${varforInteUt(i) || "Utläggningen genom Buffer är inte igång än."} Godkänner du nu sparas det, och du väljer tid här när den är igång.`),
     el("div", "rad", kan_ && finns.length ? knapp("Godkänn och lägg ut", "main", b => skick(b, iko ? null : new Date(f.value).getTime())) : "", kan_ && finns.length && !iko ? nu : "", bara),
     kan_ && finns.length && iko && samma ? el("p", "txt", gemensam ? `Den läggs ut ${klockslag(gemensam)}, på alla plattformar samtidigt.` : "Den läggs ut nästa lediga kväll, på alla plattformar samtidigt.", ` Då är klockan ${P.utlaggningstid?.klockan || "19:00"} i New York.`) : kan_ && finns.length && iko ? el("p", "txt", nasta.length ? `Buffer lägger ut den på nästa lediga tid: ${nasta.map(([p, x]) => `${PLATT[p]} ${klockslag(x.nasta)}`).join(", ")}.` : "Buffer lägger ut den på nästa lediga tid i ditt schema.", nasta.length > 1 ? " Dagarna kan skilja sig mellan apparna." : "") : "",
     kan_ && finns.length && iko ? el("details", "", el("summary", "", "Välj en egen tid i stället"), el("div", "platta", l, el("div", "rad", knapp("Lägg ut den tiden", "", b => skick(b, new Date(f.value).getTime())), nu))) : "",
