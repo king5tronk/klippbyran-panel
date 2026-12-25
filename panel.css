@@ -78,7 +78,7 @@ footer{max-width:720px;margin:0 auto;padding:0 16px 100px;font-size:13px;color:v
 @media(min-width:900px){
  .manus{grid-template-columns:96px 1fr}.manus .nar{grid-row:1/5}.manus>:not(.nar){grid-column:2}
  .wrap{padding-bottom:48px}nav{position:static;border:0;background:none;gap:4px;margin-bottom:24px;border-bottom:2px solid var(--ink)}
- nav{overflow-x:auto}nav a.mobil{display:none}nav a{flex:none;padding:0 12px;min-height:48px;font-size:15.5px;border-top:0;border-bottom:4px solid transparent}nav a[aria-current=page]{border-bottom-color:var(--artar)}
+ nav{overflow-x:auto}nav a.baramobil{display:none}nav a{flex:none;padding:0 12px;min-height:48px;font-size:15.5px;border-top:0;border-bottom:4px solid transparent}nav a[aria-current=page]{border-bottom-color:var(--artar)}
  main.tva{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}main.tva>.hel{grid-column:1/-1}
  .video.med{grid-template-columns:320px 1fr;align-items:start;gap:28px}.video.med .vid{position:sticky;top:16px}
  .platta.har{grid-template-columns:150px 1fr}.fast{bottom:16px}footer{padding-bottom:32px}
