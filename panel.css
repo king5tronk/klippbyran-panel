@@ -196,3 +196,6 @@ a.byggrad:hover{border-color:var(--ink)}.byggtext{display:flex;flex-wrap:wrap;ga
 .tittarlista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;align-items:start}.tittarrad{display:flex;justify-content:space-between;gap:12px;align-items:start}.tittarsnitt{text-align:right;flex:none;display:grid}
 .tittar .gormatare{height:8px;border:0;background:var(--line)}.tittar .gormatare i{background:var(--brosk)}.tittar .dia{width:100%;height:auto}.tittar .kurva{fill:none;stroke:var(--brosk);stroke-width:2.5}.tittar .tapp{fill:var(--artar);opacity:.18}
 .lamp.betyg.bra{background:var(--brosk-l);color:var(--brosk-d)}.lamp.betyg.mellan{background:var(--fett-l);color:var(--fett-d)}.lamp.betyg.svag{background:var(--fel-l);color:var(--fel-d)}
+.plats img{width:64px;height:64px;filter:saturate(.7) brightness(.82)}.agent:not(.jobbar) .fig{filter:saturate(.75) opacity(.85)}.agent .fig{width:48px;height:48px;image-rendering:auto}.agent.jobbar .fig,.plats.jobbar img{animation:none}.plats.jobbar img{filter:none}
+.labb{grid-template-columns:repeat(3,1fr)}@media(min-width:900px){.labb{grid-template-columns:repeat(9,1fr)}}
+.plats img{width:96px;height:96px;filter:saturate(.85) brightness(.9)}.plats.vantar img{filter:none}@media(min-width:900px){.plats img{width:96px;height:96px}}

@@ -16,15 +16,15 @@ const lank = (href, cls, ...barn) => { const a = el("a", cls, ...barn); a.href =
 const falt = (tag, etikett, varde, vid) => { const f = el(tag); f.value = varde || ""; f.addEventListener("input", () => vid(f.value)); return [el("label", "", etikett, f), f]; };
 
 const AGENTER = {
-  orkestrator: ["t_cell", "Håller ordning på vems tur det är och hämtar dina knapptryck."],
-  konkurrentspanare: ["makrofag", "Läser konton du länkar till och letar efter vad tittarna ber om."],
-  manusförfattare: ["nervsignal", "Söker källor, skriver manuset scen för scen och låter en granskare leta fel i det. Tar ofta 10 till 20 minuter."],
-  bildmakare: ["fettcell", "Gjorde bilder till de gamla 2D-videorna. Behövs inte för 3D-filmerna, så den vilar."],
-  animatör: ["skalpell", "Bygger filmen i 3D, scen för scen, och lägger på texter, ljud och låten."],
-  videogranskare: ["vit_blodkropp", "Mäter att varje scen rör sig, och låter Claude titta igenom hela videon innan du får den."],
-  publicerare: ["rod_blodkropp", "Skickar filmen och texterna till Buffer när du har tryckt Godkänn och lägg ut."],
-  videoanalytiker: ["blodplatt", "Hämtar visningar och följare från dina konton en gång i timmen."],
-  tittaranalytiker: ["b_cell", "Räknar ut hur länge folk tittar på varje film, var de slutar och vad nästa film kan göra bättre."]};
+  orkestrator: ["gubbar/orkestrator", "Håller ordning på vems tur det är och hämtar dina knapptryck."],
+  konkurrentspanare: ["gubbar/spanare", "Läser konton du länkar till och letar efter vad tittarna ber om."],
+  manusförfattare: ["gubbar/manusforfattare", "Söker källor, skriver manuset scen för scen och låter en granskare leta fel i det. Tar ofta 10 till 20 minuter."],
+  bildmakare: ["gubbar/bildmakare", "Gjorde bilder till de gamla 2D-videorna. Behövs inte för 3D-filmerna, så den vilar."],
+  animatör: ["gubbar/animator", "Bygger filmen i 3D, scen för scen, och lägger på texter, ljud och låten."],
+  videogranskare: ["gubbar/granskare", "Mäter att varje scen rör sig, och låter Claude titta igenom hela videon innan du får den."],
+  publicerare: ["gubbar/publicerare", "Skickar filmen och texterna till Buffer när du har tryckt Godkänn och lägg ut."],
+  videoanalytiker: ["gubbar/analytiker", "Hämtar visningar och följare från dina konton en gång i timmen."],
+  tittaranalytiker: ["gubbar/tittaranalytiker", "Räknar ut hur länge folk tittar på varje film, var de slutar och vad nästa film kan göra bättre."]};
 const STDNAMN = {orkestrator: "Orkestrator", konkurrentspanare: "Spanare", manusförfattare: "Manusförfattare", bildmakare: "Bildmakare", animatör: "Animatör",
   videogranskare: "Granskare", publicerare: "Publicerare", videoanalytiker: "Analytiker", tittaranalytiker: "Tittaranalytiker"};
 const STEG = ["manus", "bildprompter", "väntar på bilder", "godkänn bilder", "animeras", "granskas", "godkänn video", "texter", "lägg upp", "publicerad"];
@@ -105,7 +105,8 @@ async function ladda() {
       sb.from("clip_events").select("*").in("agent", Object.keys(AGENTER)).order("id", {ascending: false}).limit(400),
       synka("clip_videor", V), synka("clip_spaningar", S), synka("clip_forslag", I), synkaPanel(), synkaMatt()]);
     for (const r of [st, akt, ev]) if (r.error) throw r.error;
-    P = st.data?.pixel || null; statusTid = st.data ? Date.parse(st.data.updated_at) : null; kvoter = st.data?.kvoter || []; matfel = st.data?.matfel || {};
+    P = st.data?.pixel || null; if (P?.agenter) P.agenter = P.agenter.map(a => { const l = [a.nu, ...(a.fler || [])].filter(j => j && !/(^|: )Pausad/.test(j.text || "")); return {...a, nu: l[0] || null, fler: l.slice(1)}; });   // en pausad film är inget arbete
+    statusTid = st.data ? Date.parse(st.data.updated_at) : null; kvoter = st.data?.kvoter || []; matfel = st.data?.matfel || {};
     vantar = akt.data; LOGG = ev.data; hamtat = true; lasfel = ""; senasteSynk = Date.now(); svarstid = Math.round(performance.now() - t0);
   } catch (e) { lasfel = e.message || String(e); }
   laddar = false; if (!jag) return; if (!lasfel) sparaMinne(); rita(); vakta(); if (!lasfel) kollaTrofeer();

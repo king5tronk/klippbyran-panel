@@ -24,8 +24,10 @@ function felsvar(t) {
 // Feltexten i klartext, med hela svaret gömt under en rad för den som vill se det
 const feltext = t => { const k = felsvar(t); return k === t ? el("p", "", t) : el("div", "", el("p", "", k), veck("f" + t.slice(0, 40), "Visa hela felet", el("p", "sub", t))); };
 const agenter = () => P?.agenter || Object.keys(AGENTER).map(id => ({id, namn: STDNAMN[id], ko: []}));
+// Agentens gubbe. Den som arbetar rör sig, om enheten inte bett om mindre rörelse.
+const gubbe = (id, cls, px) => figur((AGENTER[id]?.[0] || "gubbar/orkestrator") + (cls === "jobbar" && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "-jobbar" : ""), px);
 function agentrad(a) {
-  const [cls, text] = agentlage(a), f = figur(AGENTER[a.id]?.[0] || "t_cell", 44);
+  const [cls, text] = agentlage(a), f = gubbe(a.id, cls, 48);
   const mitt = el("div", "", el("b", "", a.namn), el("span", "nu", text));
   if (cls === "jobbar" && a.nu.andel != null) { const i = el("i"); i.style.width = Math.round(a.nu.andel * 100) + "%"; mitt.append(el("div", "mat", i)); }
   return lank("#agent/" + a.id, "rad-l agent " + cls, f, mitt, cls === "jobbar" ? el("span", "lamp jobbar", tickar(statusTid - (a.nu.sedan || 0) * 1000)) : cls === "fel" ? el("span", "lamp fel", "Fel") : cls === "vantar" ? el("span", "lamp", `${a.ko.length} i kö`) : el("span", "pil", "›"));
@@ -40,7 +42,7 @@ let sedd = 0;
 function sidAgenter() {
   const alla = agenter(), jobbar = igang() ? alla.filter(a => a.nu) : [], d = P?.dator, summa = Array(24).fill(0);
   for (const a of alla) aktivitet(a.id).forEach((v, i) => { summa[i] += v; });
-  const labb = el("div", "labb", alla.map(a => { const [cls, text] = agentlage(a), f = figur(AGENTER[a.id]?.[0] || "t_cell", 0); f.removeAttribute("style");
+  const labb = el("div", "labb", alla.map(a => { const [cls, text] = agentlage(a), f = gubbe(a.id, cls, 0); f.removeAttribute("style");
     return lank("#agent/" + a.id, "plats " + cls, cls ? el("span", "b", text) : "", f, el("b", "", a.namn.replace(/(spanare|författare|granskare|analytiker)$/, "\u00AD$1")), el("span", "s", cls === "jobbar" ? ["Arbetar, ", tickar(statusTid - (a.nu.sedan || 0) * 1000)] : cls === "vantar" ? `${a.ko.length} i kö` : cls === "fel" ? "Behöver hjälp" : "Vilar")); }));
   const steg = [["Väntar på manus", i => !i.scener?.length && !manusskrivs(i)], ["Manus skrivs", i => manusskrivs(i)], ["Manus klart", i => i.scener?.length && (!i.bygge || i.bygge.status === "bestalld")], ["Filmen byggs", i => i.bygge?.status === "byggs" || i.bygge?.status === "fel"], ["Titta och godkänn", i => i.bygge?.status === "klar" && filmbeslut(i) !== "godkand"], ["Välj tid", i => i.bygge?.status === "klar" && !i.bygge.plan], ["Planerad", i => i.bygge?.plan]];
   const grupp = steg.map(() => []), ute3 = []; for (const i of forslag().filter(i => i.beslut === "vald" || i.bygge)) { if (utelankar(i.id).length) { ute3.push(i); continue; } const n = steg.findIndex(x => x[1](i)); if (n >= 0) grupp[n].push(i); }
@@ -75,7 +77,7 @@ function sidAgent(id) {
   else b.append(el("h3", "", "Just nu"), el("p", "txt", text));
   if (a.ko?.length) b.append(el("div", "", el("h3", "", "I kön"), el("ul", "", a.ko.map(k => { const i = jobbide(k); return el("li", "", k.video ? lank("#video/" + k.video, "", k.titel) : i ? lank("#ide/" + i.id, "", i.titel) : k.titel); }))));
   const egna = LOGG.filter(e => e.agent === id), akt = aktivitet(id), ids = Object.keys(AGENTER), n = ids.indexOf(id);
-  const ut = [el("section", "", el("div", "rad", lank("#agenter", "tillbaka", "‹ Agenter"), lank("#agent/" + ids[(n + 1) % ids.length], "tillbaka", `${NAMN(ids[(n + 1) % ids.length])} ›`)), el("div", "rad", figur(AGENTER[id][0], 72), el("div", "", el("h2", "", a.namn))), el("p", "txt", AGENTER[id][1]), b,
+  const ut = [el("section", "", el("div", "rad", lank("#agenter", "tillbaka", "‹ Agenter"), lank("#agent/" + ids[(n + 1) % ids.length], "tillbaka", `${NAMN(ids[(n + 1) % ids.length])} ›`)), el("div", "rad", gubbe(id, cls, 96), el("div", "", el("h2", "", a.namn))), el("p", "txt", AGENTER[id][1]), b,
     el("div", "rutor", ruta(null, a.idag ?? "–", "klara jobb i dag"), ruta(null, egna.filter(e => e.kind === "fel").length, "fel i loggen"), ruta(null, egna[0] ? nar(egna[0].at) : "–", "senast aktiv")),
     akt.some(Boolean) ? el("div", "box", el("h3", "", "Senaste dygnet"), kolumner(akt, akt.map((v, i) => `${timtext(i)}: ${v}`), {under: [timtext(0), timtext(12), "nu"]})) : "")];
   const j = P?.jobb?.[id]; if (j?.jobb?.length) { const tot = j.klara + j.fel, js = [...j.jobb].reverse();

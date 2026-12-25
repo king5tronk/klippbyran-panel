@@ -22,9 +22,9 @@ function tittare() {
   const a = P?.analys, ko = vantar.some(x => x.data?.vad === "analysera"), kn = kan("analysera") ? knapp(ko ? "Analyserar" : "Analysera nu", "", b => skicka({vad: "analysera"}, b).then(ok => ok && om())) : ""; if (kn) kn.disabled = ko;
   const topp = el("div", "rad", el("h2", "", "Hur länge folk tittar"), kn);
   if (!a?.filmer) return el("section", "", topp, tomt("Tittaranalytikern har inte gjort någon analys än."));
-  const ser = f => !statSerie || f.serie === statSerie, l = a.filmer.filter(ser).sort((x, y) => (y.andel ?? -1) - (x.andel ?? -1)), med = l.filter(f => f.snitt != null || f.kurva), utan = l.length - med.length;
+  const ser = f => !statSerie || !f.serie || f.serie === statSerie, lar = (a.lardomar || []).filter(ser), l = a.filmer.filter(ser).sort((x, y) => (y.andel ?? -1) - (x.andel ?? -1)), med = l.filter(f => f.snitt != null || f.kurva), utan = l.length - med.length;
   return el("section", "", topp, el("p", "sub txt", `Snittet är hur länge varje visning varar. Omspelningar räknas med. Uppdaterad ${nar(a.tid)}.`),
-    a.lardomar?.length ? el("div", "box", el("h3", "", "Det här har vi lärt oss"), el("ul", "", a.lardomar.map(x => el("li", "", x.text, el("div", "sub", [SAKERHET[x.sakerhet], x.underlag].filter(Boolean).join(". ")))))) : "",
+    lar.length ? el("div", "box", el("h3", "", "Det här har vi lärt oss"), el("ul", "", lar.map(x => el("li", "", x.text, el("div", "sub", [SAKERHET[x.sakerhet], x.underlag].filter(Boolean).join(". ")))))) : "",
     med.length ? el("div", "tittarlista", med.map(f => tittarfilm(f))) : tomt("Ingen film har någon tittartid än."),
     utan ? el("p", "sub", `${utan} ${utan === 1 ? "uppladdning" : "uppladdningar"} saknar tittartid.`) : "", a.saknas?.length ? veck("tittarsaknas", "Siffror som saknas", el("ul", "", a.saknas.map(x => el("li", "", x)))) : "");
 }

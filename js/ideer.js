@@ -9,7 +9,7 @@ const perSerie = (l, fn) => SERIER.map(([id, namn]) => [l.filter(i => serie(i) =
 const antalIde = n => `${n} ${n === 1 ? "idé" : "idéer"}`;
 function ideerad() {
   const nya = nyaIdeer().length;
-  return lank("#ideer", "rad-l", figur("nervsignal"), el("div", "", el("h3", "", nya ? `${nya} videoförslag att välja bland` : "Alla videoförslag"), el("p", "sub", "Fullt manus, underlag och källor")), el("span", "pil", "›"));
+  return lank("#ideer", "rad-l", figur("gubbar/manusforfattare"), el("div", "", el("h3", "", nya ? `${nya} videoförslag att välja bland` : "Alla videoförslag"), el("p", "sub", "Fullt manus, underlag och källor")), el("span", "pil", "›"));
 }
 function lampor(i, bara) {
   const h = i.beslut !== "nej" && i.bygge?.status !== "klar" ? hogtid(i.tema) : null;
