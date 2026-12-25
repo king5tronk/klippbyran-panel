@@ -38,7 +38,7 @@ function rita() {
   $("namn").textContent = P?.namn || "Pixelstudion";
   document.title = (n ? `(${n}) ` : "") + (sidor[flik]?.[0] || "Mer") + " · " + (P?.namn || "Pixelstudion");
   $("nStudio").hidden = !n; $("nStudio").textContent = n; $("nIdeer").hidden = !ni; $("nIdeer").textContent = ni;
-  ritaLive(); ritaLage();
+  ritaLive(); ritaLage(); ritaByggen(sida === "ide" ? Number(arg) : 0);
   const bygg = DOLDA[sida]?.[1] || (sidor[sida] || sidor.oversikt)[2];
   // Bygg bara om sidan när något ändrats, och aldrig medan du skriver
   const nyckel = JSON.stringify([sida, arg, P && {...P, dator: null, agenter: P.agenter.map(a => ({...a, nu: a.nu && {...a.nu, sedan: 0, tyst: 0}}))},
@@ -86,6 +86,12 @@ function ritaLage() {
   if (P?.saknas?.length) ut.push(el("div", "not fel", el("b", "", "Videor kan inte byggas än"), el("span", "", "Det här saknas på datorn: " + P.saknas.join(", "))));
   const nyckel = JSON.stringify(ut.map(x => x.textContent)); const l = $("lage");
   if (l.dataset.k !== nyckel) { l.dataset.k = nyckel; l.replaceChildren(...ut); l.style.cssText = ut.length ? "display:grid;gap:12px;margin-bottom:24px" : ""; }
+}
+
+// Filmerna som görs just nu, överst på varje sida. Idéns egen sida har sin egen rad.
+function ritaByggen(egen) {
+  const l = forslag().filter(i => i.bygge?.status === "byggs" && !vilar(i) && i.id !== egen), k = JSON.stringify([l.map(i => [i.id, i.titel, i.bygge.text, i.bygge.andel]), P?.pausad]), b = $("byggen");
+  if (b.dataset.k !== k) { b.dataset.k = k; b.hidden = !l.length; b.replaceChildren(...l.map(i => byggrad(i))); }
 }
 
 function mer() {

@@ -1,6 +1,5 @@
 "use strict";
 // 3D-filmen till en idé: titta, kommentera på en viss sekund och godkänn. Filmen ligger privat i lagringen (bygge.film).
-const BILDTID = 1 / 15;                                   // filmerna har 15 rutor i sekunden
 const filmnoter = i => (pan("filmnoter", {})[i.id] || []).filter(x => x.version === (i.bygge?.version || 1)).sort((a, b) => a.t - b.t);
 const filmbeslut = i => { const b = pan("filmbeslut", {})[i.id]; return b?.version === (i.bygge?.version || 1) ? b.beslut : null; };
 // Datorn läser varje kommentar själv och svarar i bygge.svar[kommentarens id]
@@ -25,7 +24,7 @@ function filmsteg(i) {
   const satt = async (v, b) => { if (await andraPan("filmbeslut", {}, d => { v ? d[i.id] = {beslut: v, version: ver, tid: Date.now()} : delete d[i.id]; return d; }, b)) { om(); if (v === "godkand") konfetti(); } };
   const lista = el("div", "lista", noter.map(n => { const r = el("div", "scen", el("div", "topp", knapp(tid(n.t), "hopp", () => hoppa(n.t)), el("p", "txt", n.text)), notsvar(i, n), el("div", "rad", knapp("Ta bort", "text", b => andra(q => q.filter(x => x.id !== n.id), b).then(ok => ok && rost("Kommentaren är borta", () => andra(q => [...q, n])))))); rader.push([r, n.t]); return r; }));
   const forra = (pan("filmnoter", {})[i.id] || []).filter(n => n.version < ver && i.bygge.svar?.[n.id]).sort((a, b) => b.version - a.version || a.t - b.t);
-  return el("section", "", el("h2", "", "Filmen"), el("div", "video med", el("div", "vid platta", f, fel, el("div", "knappar", knapp("‹ Ruta", "", () => { f.pause(); f.currentTime = Math.max(0, f.currentTime - BILDTID); }), knapp("Ruta ›", "", () => { f.pause(); f.currentTime += BILDTID; }), knapp(`Fart ${tal(f.playbackRate)}x`, "", b => { f.playbackRate = f.playbackRate === 1 ? 0.5 : f.playbackRate === 0.5 ? 0.25 : 1; b.textContent = `Fart ${tal(f.playbackRate)}x`; }), knapp(f.loop ? "Slinga på" : "Slinga av", "", b => { f.loop = !f.loop; b.textContent = f.loop ? "Slinga på" : "Slinga av"; })), scen, el("p", "sub", `Version ${ver}. Det här är en mindre kopia för panelen, originalet är skarpare.`)),
+  return el("section", "", el("h2", "", "Filmen"), el("div", "video med", el("div", "vid platta", f, fel, scen, el("p", "sub", `Version ${ver}. Det här är en mindre kopia för panelen, originalet är skarpare.`)),
     el("div", "platta", beslut === "godkand" ? el("div", "not bra", el("b", "", "Du har godkänt filmen"), el("span", "", "Välj när den ska ut högst upp, under Utläggning."), el("div", "rad", knapp("Ångra", "", b => satt(null, b)))) : "",
       el("div", "box", el("p", "", "Kommentar vid ", nu), l, el("div", "rad", spara)), noter.length ? lista : el("p", "sub", "Pausa filmen där något ska ändras och skriv. Datorn ändrar eller svarar själv."),
       forra.length ? el("div", "", el("h3", "", "Tidigare kommentarer"), el("div", "lista", forra.map(n => el("div", "scen", el("div", "topp", el("b", "", tid(n.t)), el("p", "txt", n.text)), notsvar(i, n))))) : "",

@@ -135,18 +135,16 @@ th button{border:0;background:none;padding:0;min-height:36px;color:inherit;font-
 .man{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.man>span{font-size:13px;color:var(--muted);text-align:center}
 .dag{min-height:52px;border:1px solid var(--line);border-radius:4px;background:var(--card);padding:3px 5px;display:grid;align-content:start;justify-items:start;justify-content:stretch;gap:2px;font-weight:600;font-size:13px;text-align:left}
 .dag.annan{opacity:.45}.dag.idag{border:2px solid var(--artar-t)}.dag[aria-pressed=true]{background:var(--brosk-l)}.dag em{font-style:normal;font-weight:500;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;width:100%;border-radius:2px;padding:0 3px;background:var(--soft)}.dag em.p{background:var(--fett-l);color:var(--fett-d)}.dag em.k{background:var(--brosk-l);color:var(--brosk-d)}
-.prov{position:relative;width:min(270px,70vw);aspect-ratio:9/16;margin:0 auto;background:linear-gradient(#24303a,#161a22);color:#fff;border-radius:8px;overflow:hidden;display:grid;align-content:space-between;padding:12px}.prov.kick{background:linear-gradient(#6b2030,#241015)}
-.prov .skylt{font-size:28px;text-align:center;text-shadow:2px 2px 0 #000}.prov p{font-size:13px;line-height:1.35;color:#cfd8dc}.prov .hud{background:#000a}
 .anteckning{white-space:pre-wrap;overflow-wrap:anywhere}.fast2{border-color:var(--fett)}
 .mer{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 kbd{font:13px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-bottom-width:3px;border-radius:4px;padding:1px 6px;background:var(--soft)}
 :root[data-text=stor]{zoom:1.12}:root[data-tat=ja] .ide .varfor,:root[data-tat=ja] .ide .und{display:none}
 :root[data-lugn=ja] *{animation:none!important;transition:none!important}
-body.tv header,body.tv nav,body.tv footer,body.tv #lage{display:none}body.tv .wrap{max-width:none;padding-top:16px}
+body.tv header,body.tv nav,body.tv footer,body.tv #lage,body.tv #byggen{display:none}body.tv .wrap{max-width:none;padding-top:16px}
 @media(min-width:900px){#rost{bottom:20px}.labb{grid-template-columns:repeat(8,1fr);padding-top:20px}.dag{min-height:84px}.plats img{width:64px;height:64px}main.tre{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}main.tre>.hel{grid-column:1/-1}.kol{height:150px}.kol.liten{height:26px}}
 @media(max-width:599px){.dag em{font-size:0;height:6px;padding:0}.varme{grid-template-columns:76px repeat(24,1fr);gap:1px}.idetopp h3{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.plats img,.ny-rad{animation:none!important}}
-@media print{header,nav,footer,#lage,#rost,button,.btn,form{display:none!important}body{background:#fff;color:#000}.box,.lista{border:0;padding:0}.manus{break-inside:avoid}}
+@media print{header,nav,footer,#lage,#byggen,#rost,button,.btn,form{display:none!important}body{background:#fff;color:#000}.box,.lista{border:0;padding:0}.manus{break-inside:avoid}}
 section>h2:not(:first-child),section>section{margin-top:12px}
 .idelista{display:grid;gap:12px;align-items:start}.idelista .ide{background:var(--card);border:2px solid var(--line);border-radius:6px;align-content:start}.idelista .ide.vald{background:var(--brosk-l)}
 .knappar button.text{padding:6px 4px}.plats b{font-size:11.5px;max-width:100%;overflow-wrap:anywhere}
@@ -189,3 +187,7 @@ dialog.bred{width:min(1000px,calc(100vw - 24px))}.trekort{display:grid;gap:20px;
 .lamp.serie{background:#2b5f9e;color:#fff}.lamp.serie.if{background:#6b3fa0}
 .seriegrupp{display:grid;gap:8px;border-left:6px solid #2b5f9e;padding-left:12px;min-width:0}.seriegrupp.if{border-color:#8a5cc4}.serier,.seriegrupp+.seriegrupp{margin-top:6px}.serier{display:grid;gap:20px}
 .seriegrupp>h3{font:400 24px/1.1 var(--pix)}
+#byggen{display:grid;gap:8px;margin-bottom:20px}
+.byggrad,.gordel.byggrad{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;justify-items:stretch;gap:6px 14px;padding:8px 14px 10px;border:2px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);text-decoration:none}
+a.byggrad:hover{border-color:var(--ink)}.byggtext{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;font-size:15px;overflow-wrap:anywhere}.byggpct{font:400 24px/1 var(--pix);font-variant-numeric:tabular-nums;white-space:nowrap}
+.byggrad .gormatare{grid-column:1/-1;height:8px;border:0;background:var(--line)}.byggrad button.text{font-size:14px}
