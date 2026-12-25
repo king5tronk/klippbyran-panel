@@ -45,6 +45,7 @@ function statistiksida() {
   if (SERIENAMN().length > 1) { ut[0].children[0].after(piller([["", "Båda serierna"], ...SERIENAMN()], statSerie, x => { sattVy("statSerie", x); om(); }, "Serie")); if (!statSerie) ut[0].append(el("div", "rutor serierutor", serierutor())); }
   const utan = Object.keys(PLATT).filter(p => MATT.some(m => m.plattform === p && mina(m)) && !matningar().some(m => m.plattform === p && m.visningar != null)); if (utan.length) ut[0].append(el("p", "sub txt", `${utan.map(p => PLATT[p]).join(" och ")} lämnar inte ut visningar till panelen än, så de är inte med i summan. Du kan skriva in dem själv längst ner.`));
   for (const [k, f] of Object.entries(matfel).filter(([k]) => !allakonton().length || allakonton().some(x => k.includes(x.konto)))) ut[0].append(el("p", "anm", `${k} gick inte att mäta senast: ${felsvar(String(f))}`));
+  ut.push(tittare());
   if (!matningar().length) ut[0].append(el("div", "not", el("b", "", "Inga siffror än"), el("span", "txt", "Datorn mäter visningar och följare varje timme när kontona är kopplade och videor ligger ute. Siffror som plattformen inte lämnar ut kan du skriva in själv längst ner. Tills dess visas ett streck, aldrig en påhittad siffra.")));
   else {
     ut[0].append(piller([["1", "Dygn"], ["7", "7 dagar"], ["30", "30 dagar"], ["90", "90 dagar"], ["allt", "Allt"]], per, x => { sattVy("statTid", x); om(); }, "Tid"));

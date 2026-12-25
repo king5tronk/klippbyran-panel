@@ -80,6 +80,7 @@ function sidAgent(id) {
     akt.some(Boolean) ? el("div", "box", el("h3", "", "Senaste dygnet"), kolumner(akt, akt.map((v, i) => `${timtext(i)}: ${v}`), {under: [timtext(0), timtext(12), "nu"]})) : "")];
   const j = P?.jobb?.[id]; if (j?.jobb?.length) { const tot = j.klara + j.fel, js = [...j.jobb].reverse();
     ut.push(el("section", "", el("h2", "", "Senaste jobben"), el("div", "box", el("p", "sub", `${j.klara} klara och ${j.fel} misslyckade det senaste dygnet` + (tot ? `, ${Math.round(j.klara / tot * 100)} % lyckades. ` : ". ") + `Ett vanligt jobb tar ${hur(median(js.map(x => x.sek)))}.`), staplar(js.map(x => ({namn: `${x.ok ? "✓" : "✕"} ${x.text}`, v: x.sek, vi: !x.ok, text: `${nar(x.at * 1000)}, ${x.ok ? "klart" : "misslyckades"}`})), hur)))); }
+  if (id === "tittaranalytiker") ut.push(tittare());
   if (id === "konkurrentspanare") ut[0].append(el("div", "rad", lank("#spanare", "btn main", "Ge Spanaren en länk")));
   if (id === "manusförfattare") { if (nyaIdeer().length) ut[0].append(el("div", "lista tur", ideerad())); ut.push(nyVideo("ny")); }
   ut.push(el("section", "", el("h2", "", "Vad agenten har gjort"), loggrader(egna)));

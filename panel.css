@@ -193,3 +193,6 @@ a.byggrad:hover{border-color:var(--ink)}.byggtext{display:flex;flex-wrap:wrap;ga
 .byggrad .gormatare{grid-column:1/-1;height:8px;border:0;background:var(--line)}.byggrad button.text{font-size:14px}
 .rutor.serierutor{grid-template-columns:repeat(2,minmax(0,1fr))}
 .serierutor .seriegrupp{margin-top:0}
+.tittarlista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;align-items:start}.tittarrad{display:flex;justify-content:space-between;gap:12px;align-items:start}.tittarsnitt{text-align:right;flex:none;display:grid}
+.tittar .gormatare{height:8px;border:0;background:var(--line)}.tittar .gormatare i{background:var(--brosk)}.tittar .dia{width:100%;height:auto}.tittar .kurva{fill:none;stroke:var(--brosk);stroke-width:2.5}.tittar .tapp{fill:var(--artar);opacity:.18}
+.lamp.betyg.bra{background:var(--brosk-l);color:var(--brosk-d)}.lamp.betyg.mellan{background:var(--fett-l);color:var(--fett-d)}.lamp.betyg.svag{background:var(--fel-l);color:var(--fel-d)}

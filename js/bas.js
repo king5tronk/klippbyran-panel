@@ -23,9 +23,10 @@ const AGENTER = {
   animatör: ["skalpell", "Bygger filmen i 3D, scen för scen, och lägger på texter, ljud och låten."],
   videogranskare: ["vit_blodkropp", "Mäter att varje scen rör sig, och låter Claude titta igenom hela videon innan du får den."],
   publicerare: ["rod_blodkropp", "Skickar filmen och texterna till Buffer när du har tryckt Godkänn och lägg ut."],
-  videoanalytiker: ["blodplatt", "Hämtar visningar och följare från dina konton en gång i timmen."]};
+  videoanalytiker: ["blodplatt", "Hämtar visningar och följare från dina konton en gång i timmen."],
+  tittaranalytiker: ["b_cell", "Räknar ut hur länge folk tittar på varje film, var de slutar och vad nästa film kan göra bättre."]};
 const STDNAMN = {orkestrator: "Orkestrator", konkurrentspanare: "Spanare", manusförfattare: "Manusförfattare", bildmakare: "Bildmakare", animatör: "Animatör",
-  videogranskare: "Granskare", publicerare: "Publicerare", videoanalytiker: "Analytiker"};
+  videogranskare: "Granskare", publicerare: "Publicerare", videoanalytiker: "Analytiker", tittaranalytiker: "Tittaranalytiker"};
 const STEG = ["manus", "bildprompter", "väntar på bilder", "godkänn bilder", "animeras", "granskas", "godkänn video", "texter", "lägg upp", "publicerad"];
 const DU = {"väntar på bilder": "Gör bilderna i Gemini", "godkänn bilder": "Godkänn bilderna", "godkänn video": "Titta och godkänn videon", "lägg upp": "Lägg upp videon"};
 const GOR = {manus: "Manuset skrivs", bildprompter: "Bildprompterna skrivs", animeras: "Animeras", granskas: "Granskas", texter: "Texterna skrivs", publicerad: "Publicerad", arkiverad: "Arkiverad"};
