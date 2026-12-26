@@ -49,6 +49,7 @@ function sidAgenter() {
   const flode = SERIER.map(([id, rubrik]) => el("div", "seriegrupp " + id, el("h3", "", rubrik), el("div", "band", [...steg.map(([namn], n) => [namn, grupp[n], n === 4 || n === 5]), ["Ute", ute3, false]].map(([namn, l, du]) => [namn, l.filter(i => serie(i) === id), du]).map(([namn, h, du]) => el("div", du && h.length ? "du" : "", el("b", "", `${namn}${h.length ? ` (${h.length})` : ""}`), h.slice(0, 5).map(i => lank("#ide/" + i.id, "", i.titel)), h.length ? "" : el("span", "sub", "Tomt"))))));
   const ut = [el("section", "hel", el("div", "rad", el("h2", "", "Agenterna"), el("span", "lamp " + (direkt && hort ? "jobbar" : ""), direkt && hort ? "Direktkontakt" : "Uppdateras var femte sekund"), jobbar.length ? el("span", "lamp jobbar", `${jobbar.length} arbetar`) : "", spelknapp(), knapp("Helskärm", "", tv)), labb,
     el("h2", "", "Var filmerna är"), flode)];
+  const dj = dagsjobb(); if (dj) ut.push(dj);
   const flod = LOGG.slice(0, 30), gammal = sedd; sedd = LOGG[0]?.id || sedd;
   const l = loggrader(flod, true); if (gammal) [...l.children].forEach((r, i) => { if (flod[i]?.id > gammal) r.classList.add("ny-rad"); });
   if (P?.samtal) ut.push(el("section", "", el("h2", "", "Agenterna pratar med varandra"), P.samtal.length ? el("div", "lista samtal", P.samtal.slice(0, 6).map(s => el("div", "logg", el("time", "", nar(s.tid)), el("b", "", `${NAMN(s.fran)} till ${NAMN(s.till)}`), el("p", "", s.text)))) : tomt("Här syns det när en agent lämnar något vidare till en annan.")));

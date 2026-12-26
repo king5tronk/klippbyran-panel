@@ -19,9 +19,9 @@ const AGENTER = {
   orkestrator: ["gubbar/orkestrator", "Håller ordning på vems tur det är och hämtar dina knapptryck."],
   konkurrentspanare: ["gubbar/spanare", "Letar upp sanna händelser åt dig, och läser konton du länkar till."],
   manusförfattare: ["gubbar/manusforfattare", "Söker källor, skriver manuset scen för scen och låter en granskare leta fel i det. Tar ofta 10 till 20 minuter."],
-  bildmakare: ["gubbar/bildmakare", "Gjorde bilder till de gamla 2D-videorna. Behövs inte för 3D-filmerna, så den vilar."],
+  bildmakare: ["gubbar/bildmakare", "Planerar den första bilden till den bästa idén varje dag, så att kroken syns direkt."],
   animatör: ["gubbar/animator", "Bygger filmen i 3D, scen för scen, och lägger på texter, ljud och låten."],
-  videogranskare: ["gubbar/granskare", "Mäter att varje scen rör sig, och låter Claude titta igenom hela videon innan du får den."],
+  videogranskare: ["gubbar/granskare", "Läser alla idéer varje dag, väljer topp 10 och skickar tillbaka svaga manus. Tittar också igenom filmerna."],
   publicerare: ["gubbar/publicerare", "Skickar filmen och texterna till Buffer när du har tryckt Godkänn och lägg ut."],
   videoanalytiker: ["gubbar/analytiker", "Hämtar visningar och följare från dina konton en gång i timmen."],
   tittaranalytiker: ["gubbar/tittaranalytiker", "Räknar ut hur länge folk tittar på varje film, var de slutar och vad nästa film kan göra bättre."]};
