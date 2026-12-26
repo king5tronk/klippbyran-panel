@@ -21,7 +21,7 @@ function oversikt(_, m) {
       ruta(tur.length === 1 ? "#video/" + tur[0].id : "#videor", tur.length, "Väntar på dig", tur.length ? "Öppna och bestäm" : "Allt är klart", tur.length ? "varm" : ""),
       ruta("#ideer", nyaIdeer().length, "Idéer att välja", `${forslag().filter(i => i.beslut === "vald").length} valda`),
       ruta("#agenter", hamtat && !igang() ? "Av" : jobbar, "Agenter som arbetar", (P?.agenter ? `${P.agenter.reduce((s, a) => s + (a.idag || 0), 0)} jobb klara i dag` : ""))));
-  topp.append(stegkort());
+  topp.insertBefore(dagens() || el("div"), topp.children[1]); topp.append(stegkort());
   const a = el("section", "", el("h2", "", "Din tur"), tur.length ? el("div", "lista tur", tur.map(videorad)) : el("div", "box", el("p", "sub", hamtat ? "Ingen video väntar på dig." : "Hämtar.")));
   const bygge = forslag().filter(i => i.bygge && !utelankar(i.id).length);
   if (bygge.length) a.append(el("div", "lista", bygge.map(i => lank("#ide/" + i.id, "rad-l", figur("rod_blodkropp"), el("div", "", el("h3", "", i.titel), el("div", "lampor", lampor(i, true)), el("p", "sub", i.bygge.text || "")), el("span", "pil", "›")))));
