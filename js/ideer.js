@@ -223,7 +223,7 @@ function byggrad(i, st) {
   const nu = i.bygge?.status === "byggs" && !vilar(i), pct = Math.round(Math.min(1, Math.max(0, Number(i.bygge?.andel) || 0)) * 100), m = el("div", "gormatare", el("i"));
   m.firstChild.style.width = `${pct}%`; m.setAttribute("role", "progressbar"); m.setAttribute("aria-label", "Så långt har bygget kommit"); m.setAttribute("aria-valuemin", 0); m.setAttribute("aria-valuemax", 100); m.setAttribute("aria-valuenow", pct);
   const text = i.bygge?.text || (igang() ? "Datorn börjar strax." : "Datorn är av. Bygget börjar när den är på."), rub = nu ? "Videon görs nu" : vilar(i) ? "Videon är pausad" : "Videon är beställd";
-  const inre = [el("div", "byggtext", el("b", "", st == null ? i.titel : rub), el("span", "sub", text.replace(/^Pausad:\s*(.)/, (_, x) => x.toUpperCase()) + (nu && P?.pausad ? " Väntar medan du spelar." : ""))), nu ? el("b", "byggpct", `${pct} %`) : "", st || "", nu ? m : ""];
+  const inre = [el("div", "byggtext", el("b", "", st == null ? i.titel : rub), el("span", "sub", text.replace(/^Pausad:\s*(.)/, (_, x) => x.toUpperCase()) + (nu && P?.pausad && !/spelar/.test(text) ? " Renderas inte på datorn medan du spelar." : ""))), nu ? el("b", "byggpct", `${pct} %`) : "", st || "", nu ? m : ""];
   return st == null ? lank("#ide/" + i.id, "byggrad", ...inre) : el("section", "", el("div", "gordel byggrad", ...inre));
 }
 function gordel(i) {

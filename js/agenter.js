@@ -51,6 +51,7 @@ function sidAgenter() {
     el("h2", "", "Var filmerna är"), flode)];
   const flod = LOGG.slice(0, 30), gammal = sedd; sedd = LOGG[0]?.id || sedd;
   const l = loggrader(flod, true); if (gammal) [...l.children].forEach((r, i) => { if (flod[i]?.id > gammal) r.classList.add("ny-rad"); });
+  if (P?.samtal) ut.push(el("section", "", el("h2", "", "Agenterna pratar med varandra"), P.samtal.length ? el("div", "lista samtal", P.samtal.slice(0, 6).map(s => el("div", "logg", el("time", "", nar(s.tid)), el("b", "", `${NAMN(s.fran)} till ${NAMN(s.till)}`), el("p", "", s.text)))) : tomt("Här syns det när en agent lämnar något vidare till en annan.")));
   ut.push(el("section", "", el("h2", "", "Direkt från agenterna"), l, el("div", "rad", lank("#logg", "btn", "Hela loggen"))));
   const b = el("section", "", el("h2", "", "Senaste dygnet"), el("div", "box", el("p", "sub", P?.aktivitet ? "Händelser per timme, alla agenter." : "Händelser per timme, räknade på de senaste 400 raderna i loggen."), kolumner(summa, summa.map((v, i) => `${timtext(i)}: ${v}`), {under: [timtext(0), timtext(12), "nu"]}), veck("varme", "Per agent", varme(alla))));
   if (d) b.append(el("h2", "", "Datorn"), el("div", "box", [["Processor", d.cpu], ["Minne", d.minne], ["Grafikkort", d.gpu]].filter(x => x[1] != null).map(([n, v]) => { const i = el("i"); i.style.width = Math.min(100, v) + "%"; return el("div", "matare", el("div", "r", el("span", "", n), el("b", "", Math.round(v) + " %")), el("div", "mat", i)); }),
@@ -60,8 +61,8 @@ function sidAgenter() {
   ut.push(b); $("sida").className = "tre"; return ut;
 }
 const varme = alla => { const m = Math.max(1, ...alla.flatMap(a => aktivitet(a.id))); return el("div", "varme", alla.flatMap(a => [el("span", "", a.namn), ...aktivitet(a.id).map((v, i) => { const x = el("i", v ? "" : "noll"); if (v) x.style.opacity = 0.3 + 0.7 * v / m; return medTips(x, `${a.namn} ${timtext(i)}: ${v}`); })])); };
-// Pausa agenterna medan du spelar. Datorn säger själv till (kan) när den förstår knappen.
-const spelknapp = () => kan("pausa") ? knapp(P.pausad ? "Sluta pausa" : "Jag spelar nu", P.pausad ? "main" : "", b => skicka({vad: "pausa", pa: !P.pausad}, b).then(ok => ok && rost(P.pausad ? "Agenterna kommer igång igen" : "Agenterna pausar strax"))) : "";
+// Släpper grafikkortet medan du spelar. Manus och kommentarer fortsätter. Datorn säger själv till (kan) när den förstår knappen.
+const spelknapp = () => kan("pausa") ? knapp(P.pausad ? "Jag har spelat klart" : "Jag spelar nu", P.pausad ? "main" : "", b => skicka({vad: "pausa", pa: !P.pausad}, b).then(ok => ok && rost(P.pausad ? "Grafikkortet används igen" : "Grafikkortet är ditt. Resten fortsätter."))) : "";
 let vaken = null;
 async function tv() { document.body.classList.add("tv"); try { await document.documentElement.requestFullscreen?.(); vaken = await navigator.wakeLock?.request("screen"); } catch { /* går ändå */ } rost("Tryck Esc eller bakåt för att lämna helskärm", null); if (!$("tvUt")) { const b = knapp("Lämna helskärm", "", tvAv); b.id = "tvUt"; b.style.marginTop = "20px"; document.querySelector(".wrap").append(b); } }
 function tvAv() { if (!document.body.classList.contains("tv")) return; document.body.classList.remove("tv"); $("tvUt")?.remove(); vaken?.release?.(); vaken = null; if (document.fullscreenElement) document.exitFullscreen(); }

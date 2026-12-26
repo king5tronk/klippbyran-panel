@@ -82,7 +82,7 @@ function ritaLage() {
     if (vantar.length) b.append(el("span", "", `${vantar.length} knapptryck är sparade och görs när datorn startar.`));
     ut.push(b);
   } else if (hamtat && !P) ut.push(el("div", "not", el("b", "", "Datorn kör en äldre version"), el("span", "", "Hämta den nya koden och starta om:"), el("code", "", "git pull, pip install -r requirements.txt, python -m agency panel")));
-  if (P?.pausad && igang()) ut.push(el("div", "not", el("b", "", "Agenterna är pausade"), el("span", "", "De väntar tills du är klar med spelet."), el("div", "rad", spelknapp())));
+  if (P?.pausad && igang()) ut.push(el("div", "not", el("b", "", "Du spelar"), el("span", "", "Grafikkortet är ditt. Manus och kommentarer fortsätter, och 8 bit-filmerna renderas i molnet. What if-filmerna renderas när du har spelat klart."), el("div", "rad", spelknapp())));
   if (P?.saknas?.length) ut.push(el("div", "not fel", el("b", "", "Videor kan inte byggas än"), el("span", "", "Det här saknas på datorn: " + P.saknas.join(", "))));
   const nyckel = JSON.stringify(ut.map(x => x.textContent)); const l = $("lage");
   if (l.dataset.k !== nyckel) { l.dataset.k = nyckel; l.replaceChildren(...ut); l.style.cssText = ut.length ? "display:grid;gap:12px;margin-bottom:24px" : ""; }
