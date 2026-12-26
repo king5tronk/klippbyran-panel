@@ -20,6 +20,11 @@ function sandningar(ser) {
   }
   return ut.sort((a, b) => a.tid - b.tid);
 }
+// En film räknas bara den dag den först kommer ut. Går den ut senare på en plattform blir det ingen ny video den dagen.
+function filmdagar(s) {
+  const ut = new Map(); for (const x of s) if (!ut.has(x.i)) ut.set(x.i, pubdag(x.tid));
+  return ut;
+}
 // Det som behövs för att kvällen ska få en film: [text, länk, knapptext]
 function dagshjalp(ser) {
   const l = forslag().filter(i => serie(i) === ser), oppna = i => "#ide/" + i.id, fri = i => !utelankar(i.id).length, skickad = l.find(i => filmko(i, "lagg_ut"));
@@ -34,14 +39,15 @@ function dagshjalp(ser) {
 const nedrakning = ms => { const s = Math.max(0, Math.floor((ms - Date.now()) / 1000)), t = n => String(n).padStart(2, "0"); return `${t(Math.floor(s / 3600))}:${t(Math.floor(s / 60) % 60)}:${t(s % 60)}`; };
 const kortdag = dag => new Date(dag + "T12:00:00Z").toLocaleDateString("sv-SE", {weekday: "short", timeZone: "UTC"});
 function dagenskort(ser, namn) {
-  const s = sandningar(ser), dagar = new Set(s.map(x => pubdag(x.tid))), dag = kvallen(), mal = pubtid(dag), har = s.filter(x => pubdag(x.tid) === dag), klart = har.length > 0, forsta = s.length ? pubdag(s[0].tid) : null;
+  const s = sandningar(ser), filmdag = filmdagar(s), dagar = new Set(filmdag.values()), dag = kvallen(), mal = pubtid(dag), har = s.filter(x => filmdag.get(x.i) === dag), klart = har.length > 0, forsta = s.length ? pubdag(s[0].tid) : null;
   let rad = 0; for (let d = klart ? dag : plusdag(dag, -1); dagar.has(d); d = plusdag(d, -1)) rad++;
   const nyckel = "dagens-" + ser, ned = el("b", "nedrakning", nedrakning(mal)); ned.dataset.nedTill = mal; ned.setAttribute("role", "timer"); ned.setAttribute("aria-label", "Tid kvar till kvällens utläggning");
   const rutor = el("div", "dagrad", [-4, -3, -2, -1, 0, 1, 2].map(n => { const d = plusdag(dag, n), ja = dagar.has(d), miss = n < 0 && !ja && forsta && d > forsta, r = el("span", (ja ? "ja" : miss ? "miss" : "") + (n === 0 ? " nu" : ""), el("i", "", ja ? "✓" : miss ? "×" : ""), el("small", "", n === 0 ? "nästa" : kortdag(d))); r.setAttribute("role", "img"); r.setAttribute("aria-label", `${dagtext(d)}: ${ja ? "video skickad" : miss ? "ingen video" : n < 0 ? "före starten" : "ingen video än"}`); return r; }));
-  const filmer = [...new Set(har.map(x => x.i))], hjalp_ = klart ? null : dagshjalp(ser), nekad = alla_forslag().find(i => serie(i) === ser && i.bygge?.plan?.status === "fel" && i.bygge.plan.tid > Date.now() - 3 * DYGN);
+  const filmer = [...new Set(har.map(x => x.i))], hjalp_ = klart ? null : dagshjalp(ser), sen = plusdag(dag, 1), nasta = klart && !dagar.has(sen) ? dagshjalp(ser) : null, nekad = alla_forslag().find(i => serie(i) === ser && i.bygge?.plan?.status === "fel" && i.bygge.plan.tid > Date.now() - 3 * DYGN);
   const k = el("div", `box dagens ${ser}` + (klart ? " klart" : ""), el("div", "dagtopp", el("h3", "", namn), el("span", "emblem", klart ? "✓ 1 av 1" : "0 av 1")),
     el("div", "dagtid", ned, el("span", "sub", `kvar till ${new Date(mal).toLocaleString("sv-SE", {weekday: "long", hour: "2-digit", minute: "2-digit"})}`)),
-    klart ? el("p", "txt", ...filmer.flatMap((i, n) => { const h = har.filter(x => x.i === i), v = h.filter(x => !x.ute); return [n ? " " : "", el("b", "", v.length ? "Skickad till Buffer: " : "Ute: "), lank("#ide/" + i.id, "", i.titel), `. ${v.length ? v.map(x => `${PLATT[x.p]} ${new Date(x.tid).toLocaleString("sv-SE", {weekday: "short", hour: "2-digit", minute: "2-digit"})}`).join(", ") + "." : ""}`]; })) : el("p", "txt", el("b", "", "Inget skickat än. "), hjalp_[0]),
+    klart ? el("p", "txt", ...filmer.flatMap((i, n) => { const h = har.filter(x => x.i === i), v = h.filter(x => !x.ute); return [n ? " " : "", el("b", "", v.length === h.length ? "Skickad till Buffer: " : "Ute: "), lank("#ide/" + i.id, "", i.titel), `${/[.!?]$/.test(i.titel) ? "" : "."} ${v.length ? v.map(x => `${PLATT[x.p]} ${new Date(x.tid).toLocaleString("sv-SE", {weekday: "short", hour: "2-digit", minute: "2-digit"})}`).join(", ") + "." : ""}`]; })) : el("p", "txt", el("b", "", "Inget skickat än. "), hjalp_[0]),
+    nasta ? el("p", "sub", `${dagtext(sen).replace(/^./, x => x.toUpperCase())}: ingen video än. `, lank(nasta[1], "", nasta[0])) : "",
     rutor, el("div", "rad", hjalp_ ? lank(hjalp_[1], "btn main", hjalp_[2]) : "", el("span", "sub", rad > 1 ? `${rad} dagar i rad` : rad === 1 ? "1 dag, fortsätt i kväll" : "Börja en ny rad i kväll")),
     nekad ? el("p", "anm", lank("#ide/" + nekad.id, "", `"${nekad.titel}" gick inte ut överallt. Se varför.`)) : "");
   k.id = nyckel; return k;
