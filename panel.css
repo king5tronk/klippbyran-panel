@@ -206,3 +206,4 @@ a.byggrad:hover{border-color:var(--ink)}.byggtext{display:flex;flex-wrap:wrap;ga
 .dagtid{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}.nedrakning{font:400 44px/1 var(--pix);font-variant-numeric:tabular-nums}
 .dagrad{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.dagrad span{display:grid;gap:4px;justify-items:center}.dagrad small{font-size:12px;color:var(--muted)}
 .dagrad i{font:400 22px/30px var(--pix);width:100%;height:34px;text-align:center;border:2px solid var(--line);background:var(--soft)}.dagrad .ja i{background:var(--brosk);border-color:var(--brosk);color:var(--card)}.dagrad .miss i{color:var(--artar-t)}.dagrad .nu i{border-color:var(--ink)}.dagrad .nu small{color:var(--ink);font-weight:700}
+.lamp.klar{background:var(--brosk-l);color:var(--brosk-d)}.research>h3{overflow-wrap:anywhere;font-weight:600}.fynd .rad{align-items:center}.fynd p a{display:inline-block;padding:4px 0}

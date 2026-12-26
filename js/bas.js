@@ -17,7 +17,7 @@ const falt = (tag, etikett, varde, vid) => { const f = el(tag); f.value = varde 
 
 const AGENTER = {
   orkestrator: ["gubbar/orkestrator", "Håller ordning på vems tur det är och hämtar dina knapptryck."],
-  konkurrentspanare: ["gubbar/spanare", "Läser konton du länkar till och letar efter vad tittarna ber om."],
+  konkurrentspanare: ["gubbar/spanare", "Letar upp sanna händelser åt dig, och läser konton du länkar till."],
   manusförfattare: ["gubbar/manusforfattare", "Söker källor, skriver manuset scen för scen och låter en granskare leta fel i det. Tar ofta 10 till 20 minuter."],
   bildmakare: ["gubbar/bildmakare", "Gjorde bilder till de gamla 2D-videorna. Behövs inte för 3D-filmerna, så den vilar."],
   animatör: ["gubbar/animator", "Bygger filmen i 3D, scen för scen, och lägger på texter, ljud och låten."],

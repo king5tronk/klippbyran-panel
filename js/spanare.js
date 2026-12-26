@@ -1,21 +1,56 @@
 "use strict";
-// Spanaren: länkar in, rapporter ut
+// Spanaren: uppdrag och länkar in, rapporter ut
 // --- Spanaren ----------------------------------------------------------------------------------------------
+// En ruta för allt: skriver du en länk läser Spanaren kontot, annars gör den research på det du skrivit.
+const arlank = t => { const x = t.trim(); return !/\s/.test(x) && /(instagram\.com|youtube\.com|youtu\.be)/i.test(x); };
+const FORSLAG = [["Sjuka saker som hänt", "Gör research om sjuka saker som hänt på riktigt och som vi kan göra till en 8-bitsvideo, till exempel någon som råkat ut för en olycka och överlevt. Helst sånt som ingen har gjort."],
+  ["Läkare som testat på sig själva", "Hitta läkare och forskare som gjort farliga försök på sin egen kropp och överlevt. Helst fall som få känner till."],
+  ["Föremål som fastnat", "Hitta verkliga fall där ett föremål fastnat i kroppen, där personen överlevde och läkarna löste det på ett oväntat sätt."],
+  ["Överlevt det omöjliga", "Hitta människor som överlevt något som borde ha dödat dem, som fall, kyla, blixtar eller strålning, och där läkarna kan förklara varför."]];
 function spanare() {
-  const f = el("form", "box"), [l, inp] = falt("input", "Länk till ett YouTube- eller Instagram-konto, eller ett Instagram-inlägg", U("sp:lank"), x => { U("sp:lank", x); visa(); }); inp.placeholder = "instagram.com/konto eller youtube.com/@kanal"; inp.required = true; inp.autocapitalize = "none";
+  const f = el("form", "box"), [l, inp] = falt("textarea", "Vad ska Spanaren ta reda på?", U("sp:lank"), x => { U("sp:lank", x); visa(); }); inp.maxLength = 1000; inp.rows = 4; inp.required = true;
+  inp.placeholder = "Skriv med egna ord, eller klistra in en länk till ett konto på YouTube eller Instagram";
   const [l2, t2] = falt("textarea", "Kommentarer (valfritt). Klistra in hela sidan, så rensar Spanaren", U("sp:text"), x => U("sp:text", x)); t2.maxLength = 300000;
-  const info = el("p", "sub txt"), b = el("button", "main", "Spana");
-  const visa = () => { const ig = /instagram/i.test(inp.value), yt = /youtu/i.test(inp.value), sp = P?.spanare;
-    info.textContent = ig && sp?.apify ? "Länka till ett konto eller ett enda inlägg. Titlar och kommentarer hämtas automatiskt genom Apify, och kostnaden står i rapporten. Klistrar du in kommentarer själv hämtas inga fler."
+  const info = el("p", "sub txt"), b = el("button", "main", ""), kan = () => !!P?.kan?.includes("research");
+  const ex = el("div", "rad", el("span", "sub", "Prova:"), FORSLAG.map(([n, t]) => { const k = knapp(n, "", () => { inp.value = t; U("sp:lank", t); visa(); inp.focus(); }); k.type = "button"; return k; }));
+  const visa = () => { const lk = arlank(inp.value), ig = /instagram/i.test(inp.value), sp = P?.spanare; l2.hidden = !lk; ex.hidden = !!inp.value.trim(); b.textContent = lk ? "Läs kontot" : "Sök";
+    info.textContent = !lk ? (kan() ? "Spanaren söker på nätet, öppnar källorna, låter en granskare försöka motbevisa allt och kollar om någon redan gjort det i 8-bitsstil. Det tar ungefär en halvtimme och drar av din Claude-prenumeration." : "Datorn kan inte ta emot egna uppdrag än. Den behöver uppdateras.")
+      : ig && sp?.apify ? "Titlar och kommentarer hämtas automatiskt genom Apify, och kostnaden står i rapporten. Klistrar du in kommentarer själv hämtas inga fler."
       : ig ? "Instagram ger ut titlar, visningar, gillningar och antalet kommentarer, men aldrig vad som står i dem. Öppna inlägget på datorn, bläddra fram kommentarerna, tryck Ctrl+A och Ctrl+C och klistra in allt här. Spanaren plockar ut kommentarerna och slänger resten, även namnen." + (sp && !sp.instagram ? " Just nu saknas dessutom en nyckel från Facebook-inloggning, så bara det du klistrar in blir läst." : "")
-      : yt ? "Från YouTube läser Spanaren titlar, visningar och kommentarer." + (sp && !sp.youtube ? " Just nu saknas en YouTube-nyckel på datorn." : "") : "YouTube ger titlar, visningar och kommentarer. Instagram ger allt utom kommentarernas text."; };
-  visa(); f.append(l, info, l2, el("div", "rad", b));
-  f.addEventListener("submit", async e => { e.preventDefault(); const v = inp.value.trim();
-    if (!/(instagram\.com|youtube\.com)\/\S+/i.test(v)) return visaFel(b, "Länken ska gå till ett konto på instagram.com eller youtube.com.");
-    if (await skicka({vad: "spana", lank: v, text: t2.value}, b)) { inp.value = t2.value = ""; U("sp:lank", null); U("sp:text", null); } });
-  for (const a of vantar.filter(iKo("spana"))) f.append(el("p", "sub", `Sparat: ${a.data.lank}`));
-  const alla = [...S.values()].sort((a, b) => b.id - a.id);
-  return [el("section", "", el("h2", "", "Spanaren"), f), el("section", "", el("h2", "", "Rapporter"), alla.length ? alla.map(rapport) : el("div", "box", el("p", "sub", "Inga rapporter än. Klistra in en länk, så kommer idéerna hit.")))];
+      : "Från YouTube läser Spanaren titlar, visningar och kommentarer." + (sp && !sp.youtube ? " Just nu saknas en YouTube-nyckel på datorn." : ""); };
+  visa(); f.append(l, ex, info, l2, el("div", "rad", b));
+  f.addEventListener("submit", async e => { e.preventDefault(); const v = inp.value.trim(), lk = arlank(v);
+    if (lk && !/(instagram\.com|youtube\.com)\/\S+/i.test(v)) return visaFel(b, "Länken ska gå till ett konto på instagram.com eller youtube.com.");
+    if (!lk && v.length < 8) return visaFel(b, "Skriv lite mer om vad Spanaren ska leta efter.");
+    if (!lk && !kan()) return visaFel(b, "Datorn kan inte ta emot egna uppdrag än. Den behöver uppdateras.");
+    if (await skicka(lk ? {vad: "spana", lank: v, text: t2.value} : {vad: "research", fraga: v}, b)) { inp.value = t2.value = ""; U("sp:lank", null); U("sp:text", null); om(); rost(igang() ? "Skickat. Spanaren börjar strax." : "Skickat. Spanaren börjar när datorn är på."); } });
+  for (const a of vantar.filter(iKo("spana", "research"))) f.append(el("p", "sub txt", `Väntar på datorn: ${a.data.lank || a.data.fraga}`));
+  const alla = [...S.values()].sort((a, b) => b.id - a.id), del = (rub, x, tom) => el("section", "", el("h2", "", rub), x.length ? x : el("div", "box", el("p", "sub", tom)));
+  return [el("section", "", el("h2", "", "Spanaren"), f), del("Research", alla.filter(s => s.fraga).map(research), "Inget än. Skriv vad du vill veta, så kommer svaret hit."), del("Konton", alla.filter(s => !s.fraga).map(rapport), "Inga konton lästa än. Klistra in en länk i rutan.")];
+}
+// Svaret på ett uppdrag: händelser med källor. Det som ingen verkar ha gjort står först.
+function research(s) {
+  const r = s.rapport || {}, k = el("div", "box research", el("h3", "", s.lank)), nu = (P?.agenter || []).find(a => a.id === "konkurrentspanare")?.nu, ny = () => vantar.some(a => a.data?.vad === "research" && a.data.fraga === s.lank);
+  if (s.status === "väntar") k.append(el("p", "sub", igang() ? "Väntar på sin tur." : "Börjar när datorn är på."));
+  if (s.status === "spanar") k.append(el("p", "", el("span", "lamp jobbar", nu?.text || "Söker på nätet")));
+  if (s.status === "fel") k.append(el("div", "not fel", feltext(s.fel || "Okänt fel")));
+  if (s.status === "klar") { const t = r.traffar || [], nya = t.filter(x => x.gjort === "").length;
+    k.append(el("p", "sub", [`${t.length} händelser`, t.length ? `${nya} inte gjorda i 8-bitsstil` : "", r.datum].filter(Boolean).join(" · ")), el("p", "txt", r.svar || ""));
+    if (t.length) k.append(el("div", "lista", t.map(x => traff(x))), el("p", "sub txt", "Kollen gäller YouTube. Instagram och TikTok är inte sökta."));
+    if (r.bort?.length) { const d = el("details", "", el("summary", "", `Bortsorterat (${r.bort.length})`), el("ul", "", r.bort.map(x => el("li", "", el("b", "", x.titel), " ", x.varfor || "")))); d.dataset.id = s.id + "x"; k.append(d); } }
+  if (["klar", "fel"].includes(s.status)) k.append(el("div", "rad", s.status === "fel" ? knapp("Försök igen", "", b => skicka({vad: "spana_igen", spaning: s.id}, b)) : ny() ? el("span", "sub", "Fler är beställda.") : knapp("Hitta fler", "", async b => { if (await skicka({vad: "research", fraga: s.lank}, b)) { om(); rost("Beställt. De som redan visats kommer inte igen."); } }), knapp("Ta bort", "text", b => skicka({vad: "spaning_bort", spaning: s.id}, b))));
+  return k;
+}
+function traff(x) {
+  const finns = sammaide(x.titel), kallor = (x.kallor || []).filter(q => /^https:\/\//.test(q.lank)), sv = [x.sv, x.nar, x.var].filter(Boolean).join(" ").slice(0, 500);
+  const mer = {handelse: [x.sv, `När: ${x.nar || "okänt"}. Var: ${x.var || "okänt"}.`, `Krok: ${x.krok}`, `I kroppen: ${x.kroppen}`, "Källor: " + kallor.map(q => `${q.namn} ${q.lank}`).join(" ; ")].join("\n").slice(0, 2500)};
+  const spara = async b => { b.disabled = true; const {error} = await sb.from("clip_forslag").insert({data: {titel: x.titel.slice(0, 90), amne: x.titel, sv, krok: x.krok, varfor: x.varfor, tema: "alltid", ...mer}, etiketter: ["sann händelse"], stjarna: false, egen: true});
+    if (error) { b.disabled = false; return visaFel(b, "Gick inte att spara: " + error.message); } await ladda(); om(); rost("Sparad bland dina idéer"); };
+  return el("div", "scen fynd", el("div", "rad", el("span", "lamp" + (x.gjort === "" ? " klar" : ""), x.gjort === "" ? "Inte gjord i 8-bitsstil" : x.gjort ? "Finns redan" : "Inte kollad mot YouTube"), el("span", "sub", [x.nar, x.var].filter(Boolean).join(", "))),
+    el("b", "", x.titel), el("p", "txt", x.sv), el("p", "txt", el("b", "", "Krok: "), x.krok), el("p", "txt", el("b", "", "I kroppen: "), x.kroppen), el("p", "sub txt", x.varfor),
+    x.gjort ? el("p", "sub txt", "Liknar: " + x.gjort) : "", x.rattat ? el("p", "sub txt", "Rättat av granskaren: " + x.rattat) : "",
+    kallor.length ? el("p", "sub txt", "Källor: ", kallor.flatMap((q, i) => [i ? ", " : "", lank(q.lank, "", q.namn), q.oppen === false ? " (öppna själv, gick inte att kolla)" : ""])) : "",
+    el("div", "rad", finns ? lank("#ide/" + finns.id, "btn", "Öppna idén") : [knapp("Gör video", "main", b => goravamne(x.titel, sv, false, b, {krok: x.krok, varfor: x.varfor, ...mer})), knapp("Spara som idé", "", spara)]));
 }
 function rapport(s) {
   const r = s.rapport || {}, a = r.analys || {}, k = el("div", "box", el("h3", "", r.namn ? `${r.namn} på ${r.plattform === "youtube" ? "YouTube" : "Instagram"}` : s.lank));

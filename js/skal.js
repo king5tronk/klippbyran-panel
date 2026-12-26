@@ -21,7 +21,7 @@ const SIDOR = () => ({
   konkurrenter: ["Konkurrenter", "Vad som gått bäst för andra kanaler", konkurrenter],
   framsteg: ["Framsteg", "Veckan som gått och dina troféer", framsteg],
   verktyg: ["Verktyg", "Kanalens namn, titelbyggare, genvägar och kostnader", verktyg],
-  spanare: ["Spanare", "Läs ett nytt konto eller inlägg", spanare],
+  spanare: ["Spanare", "Ge Spanaren ett uppdrag eller en länk", spanare],
   logg: ["Logg", "Allt agenterna har gjort", logg],
   system: ["System", "Utseende, notiser, säkerhetskopia och kontakt", system],
   nytt: ["Nytt", "Allt som lagts till i panelen", nytt]});

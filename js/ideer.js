@@ -208,11 +208,11 @@ async function gorfilm(i, b) {
 }
 // Från bara ett ämne till film: ämnet blir en vald idé, sedan skriver och bygger datorn allt själv
 const sammaide = t => forslag().find(i => sokbar(i.titel) === sokbar(t.slice(0, 90)) || (i.amne && sokbar(i.amne) === sokbar(t)));
-async function goravamne(amne, sv, fritext, b) {
+async function goravamne(amne, sv, fritext, b, mer = {}) {
   b.disabled = true; const finns = sammaide(amne); let id = finns?.id;
   if (finns && (["bestalld", "byggs", "klar"].includes(finns.bygge?.status) || filmko(finns, "gor_film"))) { location.hash = "ide/" + id; rost("Den är redan beställd"); return true; }
   if (finns && finns.beslut !== "vald" && !await andraIde(id, {beslut: "vald"})) { b.disabled = false; return false; }
-  if (!id) { const {data, error} = await sb.from("clip_forslag").insert({data: {titel: amne.slice(0, 90), amne, sv, tema: "alltid", ...(fritext ? {fritext: true} : {})}, beslut: "vald", etiketter: [], stjarna: false, egen: true}).select("id");
+  if (!id) { const {data, error} = await sb.from("clip_forslag").insert({data: {titel: amne.slice(0, 90), amne, sv, tema: "alltid", ...(fritext ? {fritext: true} : {}), ...mer}, beslut: "vald", etiketter: [], stjarna: false, egen: true}).select("id");
     if (error || !data?.[0]) { b.disabled = false; visaFel(b, "Gick inte att spara: " + (error?.message || "inget svar")); return false; } id = data[0].id; }
   if (!await skicka({vad: utan_manus() ? "gor_film" : "skriv_ide", forslag: id}, b)) return false;
   om(); rost(igang() ? "Beställd. Datorn skriver manuset och gör filmen." : "Beställd. Datorn börjar när den är på."); return true;
