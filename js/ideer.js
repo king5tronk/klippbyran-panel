@@ -184,7 +184,7 @@ function sidIde(id) {
     i.beslut === "vald" ? el("p", "sub txt", "Vald. Din kommentar följer med när videon görs.") : "",
     el("div", "rad", el("div", "platta", le), knapp("Spara etiketterna", "", async () => { if (await andraIde(i.id, {etiketter: etiketter(fe.value)})) { U(`etik${i.id}`, null); om(); rost("Etiketterna är sparade"); } })));
   const ut = [el("section", "", el("div", "rad", bak, knapp("‹ Förra", "text", () => grannide(-1)), knapp("Nästa ›", "text", () => grannide(1))), i.kastad ? el("div", "not", el("b", "", "Ligger i papperskorgen"), el("div", "rad", knapp("Lägg tillbaka", "", () => andraIde(i.id, {kastad: null})))) : "",
-    el("div", "idetopp", el("h2", "", i.titel), st), i.sv ? el("p", "sub txt anteckning", i.sv) : "", el("div", "lampor", lampor(i)), omdome(i),
+    el("div", "idetopp", el("h2", "", i.titel), st), i.sv ? el("p", "sub txt anteckning", i.sv) : "", el("div", "lampor", lampor(i)), omdome(i), forarbete(i),
     el("div", "knappar", har ? knapp("Ladda ner manuset", "", () => ladda_text(i.titel.replace(/[^\w -]/g, "") + ".txt", manustext(i))) : "", byggbar(i) ? knapp("Gör video", "main", b => gorfilm(i, b)) : i.beslut === "vald" && !i.bygge && !ifvantar(i) ? knapp("Kopiera beställningen till Claude", "main", b => kopiera(bestallning(i), b)) : "", i.egen ? knapp("Gör en kopia att ändra", "", () => nyIde(i)) : ""))];
   const ute_ = i.bygge?.status === "klar", overst = ute_ && (filmbeslut(i) === "godkand" || !!i.bygge.plan);      // godkänd: utläggningen först, så att man slipper leta
   if (overst) ut.push(utlaggning(i)); ut.push(idetittare(i)); ut.push(filmsteg(i));

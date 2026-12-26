@@ -11,6 +11,11 @@ function omdome(i) {
     el("p", "txt", g.varfor), g.forbattra ? el("p", "sub txt", (g.omskriven ? "Det som blev bättre: " : "Kan bli bättre: ") + g.forbattra) : "",
     i.fore_omskrivning ? el("div", "rad", vantar.some(a => a.data?.vad === "angra_omskrivning" && a.data.forslag === i.id) ? el("p", "sub", "Förra manuset är på väg tillbaka.") : knapp("Ta tillbaka förra manuset", "text", b => skicka({vad: "angra_omskrivning", forslag: i.id}, b).then(ok => { if (ok) { rost("Skickat. Förra manuset kommer tillbaka om en stund."); om(); } }))) : "");
 }
+function forarbete(i) {                          // det Bildmakaren och Animatören har planerat innan filmen byggs
+  const b = i.startbild, p = i.scenplan?.scener; if (!b && !p?.length || i.bygge) return "";
+  return el("div", "not bra forarbete", el("b", "", "Redan planerat inför filmen"), b ? el("p", "txt", el("b", "", "Första bilden: "), b.bild) : "", b ? el("p", "sub txt", `${b.rorelse} ${b.varfor}`) : "",
+    p?.length ? el("details", "", el("summary", "", `Kamera och rörelse i ${p.length} scener`), el("ol", "", p.map(x => el("li", "txt", `${x.kamera} ${x.rorelse}${x.obs ? " Svårast: " + x.obs : ""}`)))) : "");
+}
 function topprad(i) {
   const g = i.granskning;
   return el("li", "topprad", el("span", "nr", String(g.plats)), el("div", "", lank("#ide/" + i.id, "toppnamn", i.titel), i.sv ? el("p", "sub txt", i.sv) : "", el("p", "txt", g.varfor), el("div", "rad", betyg(i), g.omskriven ? el("span", "lamp jobbar", "Omskriven") : "", g.dom === "skrivs_om" ? el("span", "lamp du", DOM.skrivs_om) : "",
