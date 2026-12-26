@@ -161,6 +161,7 @@ const manustext = i => [i.titel, i.sv, "", i.krok ? "Krok: " + i.krok + "\n" : "
 function grannide(steg) { const id = Number(location.hash.split("/")[1]), l = forslag(), n = l.findIndex(i => i.id === id); if (n >= 0) location.hash = "ide/" + l[(n + steg + l.length) % l.length].id; }
 // Kollen gör agenterna. Ägaren ser bara resultatet, som datorn skriver i bygge.koll.
 const KLARLISTA = ["Alla fakta och källor är kollade", "Titeln är unik", "Kroken syns inom två sekunder", "Bild och ljud är lika långa", "Texten går att läsa i mobilen", "Första bilden är vald", "Text och hashtags är skrivna", "Våra namn sitter i filmen"];
+const SMAKKOLL = "Filmen följer det du har sagt att du gillar";                 // finns när agenterna har lärt sig något, se agency/video/smak.py
 const agentkoll = (i, rader) => { const g = new Map((i.bygge?.koll || []).map(x => [x.text, x])); return rader.map(r => ({text: r, ok: g.get(r)?.ok ?? null, hur: g.get(r)?.hur || ""})); };
 function kollista(i, rader, rubrik) {
   const l = agentkoll(i, rader), n = l.filter(x => x.ok).length, start = l.some(x => x.ok !== null);
@@ -190,7 +191,7 @@ function sidIde(id) {
     ut.push(el("section", "", el("h2", "", "Manus"), i.krok ? el("p", "txt", el("b", "", "Krok: "), i.krok) : "", el("p", "sub txt", i.berattare ? `${i.sekunder} sekunder med berättarröst. Texten i pixelstil är vad rösten säger, och raden med pilar är ordet som visas stort i bild.` : `${i.sekunder} sekunder, byggt på vår egen låt. Gula scener är där låten slår till och bilden ska få en kick. Texten i pixelstil står i videon.`), rem,
       el("div", "lista", i.scener.map((s, nr) => el("div", "manus" + (kick(s) ? " kick" : ""), el("span", "nar", `${tid(s.fran)} till ${tid(s.till)}`), s.hud ? el("span", "hud", "▶▶ " + s.hud) : "", el("p", "txt", s.bild), el("p", "skylt", s.text), el("p", "sub", "Ljud: " + s.ljud), scenkommentar(i, nr))))), el("div", "box", koll)); }
   if (har) ut.at(-1).append(manuskoll(i), titelforslag(i)); if (i.fakta?.length || i.kvar?.length) ut.push(el("section", "", el("h2", "", "Fakta och källor"), el("div", "box", el("ul", "", (i.fakta || []).map(kalla))), i.kvar?.length ? kollista(i, i.kvar, "Agenterna kollar det här innan bygget") : ""));
-  if (i.bygge?.status === "klar") ut.push(el("section", "", el("h2", "", "Innan den läggs ut"), kollista(i, KLARLISTA, "Agenternas koll")), overst ? "" : utlaggning(i));
+  if (i.bygge?.status === "klar") ut.push(el("section", "", el("h2", "", "Innan den läggs ut"), kollista(i, [...KLARLISTA, ...(i.bygge.koll || []).some(x => x.text === SMAKKOLL) ? [SMAKKOLL] : []], "Agenternas koll")), overst ? "" : utlaggning(i));
   ut.push(el("section", "", el("h2", "", "Ditt val"), val)); if ((har || utan_manus() || arbygge(i)) && !ifvantar(i)) arbygge(i) || filmko(i, "gor_film") ? ut.unshift(gordel(i)) : ut.push(gordel(i)); if (ifvantar(i)) ut.push(el("section", "", el("h2", "", "Gör video"), el("div", "box", el("p", "txt", "Knappen Gör video fungerar inte för What if än. Säg till Claude i chatten vilken du vill ha, så byggs den."), P?.kanaler?.if?.saknas ? el("p", "sub", P.kanaler.if.saknas) : ""))); return ut;
 }
 
@@ -220,15 +221,15 @@ async function goravamne(amne, sv, fritext, b, mer = {}) {
 const arbygge = i => ["bestalld", "byggs"].includes(i.bygge?.status), vilar = i => /^Pausad/.test(i.bygge?.text || "");
 // En smal rad med mätare och procent. Med länk överst på alla sidor, med stoppknapp överst på idéns egen sida.
 function byggrad(i, st) {
-  const nu = i.bygge?.status === "byggs" && !vilar(i), pct = Math.round(Math.min(1, Math.max(0, Number(i.bygge?.andel) || 0)) * 100), m = el("div", "gormatare", el("i"));
-  m.firstChild.style.width = `${pct}%`; m.setAttribute("role", "progressbar"); m.setAttribute("aria-label", "Så långt har bygget kommit"); m.setAttribute("aria-valuemin", 0); m.setAttribute("aria-valuemax", 100); m.setAttribute("aria-valuenow", pct);
-  const text = i.bygge?.text || (igang() ? "Datorn börjar strax." : "Datorn är av. Bygget börjar när den är på."), rub = nu ? "Videon görs nu" : vilar(i) ? "Videon är pausad" : "Videon är beställd";
-  const inre = [el("div", "byggtext", el("b", "", st == null ? i.titel : rub), el("span", "sub", text.replace(/^Pausad:\s*(.)/, (_, x) => x.toUpperCase()) + (nu && P?.pausad && !/spelar/.test(text) ? " Renderas inte på datorn medan du spelar." : ""))), nu ? el("b", "byggpct", `${pct} %`) : "", st || "", nu ? m : ""];
+  const nu = i.bygge?.status === "byggs" && !vilar(i), okand = nu && i.bygge.andel == null, pct = Math.round(Math.min(1, Math.max(0, Number(i.bygge?.andel) || 0)) * 100), m = el("div", "gormatare" + (okand ? " okand" : ""), el("i"));
+  if (!okand) m.firstChild.style.width = `${pct}%`; m.setAttribute("role", "progressbar"); m.setAttribute("aria-label", "Så långt har bygget kommit"); m.setAttribute("aria-valuemin", 0); m.setAttribute("aria-valuemax", 100); okand || m.setAttribute("aria-valuenow", pct);
+  const text = i.bygge?.text || (igang() ? "Datorn börjar strax." : "Datorn är av. Bygget börjar när den är på."), rub = i.bygge?.film && nu ? "Ny version görs nu" : nu ? "Videon görs nu" : vilar(i) ? "Videon är pausad" : "Videon är beställd";
+  const inre = [el("div", "byggtext", el("b", "", st == null ? i.titel : rub), el("span", "sub", text.replace(/^Pausad:\s*(.)/, (_, x) => x.toUpperCase()) + (nu && P?.pausad && !i.bygge.andras && !/spelar/.test(text) ? " Renderas inte på datorn medan du spelar." : ""))), nu && !okand ? el("b", "byggpct", `${pct} %`) : "", st || "", nu ? m : ""];
   return st == null ? lank("#ide/" + i.id, "byggrad", ...inre) : el("section", "", el("div", "gordel byggrad", ...inre));
 }
 function gordel(i) {
   const s = i.bygge?.status, ko = filmko(i, "gor_film"), stopp = filmko(i, "stoppa_film"), kort = (rub, ...x) => el("section", "", el("div", "gordel", el("h2", "", rub), ...x));
-  const st = P?.kan?.includes("gor_film") ? knapp(stopp ? "Stoppas" : "Stoppa bygget", "text", b => { if (b.dataset.saker) return skicka({vad: "stoppa_film", forslag: i.id}, b).then(ok => ok && om()); b.dataset.saker = 1; b.textContent = "Tryck igen för att stoppa"; }) : ""; if (st) st.disabled = stopp;
+  const st = P?.kan?.includes("gor_film") && !i.bygge?.andras ? knapp(stopp ? "Stoppas" : "Stoppa bygget", "text", b => { if (b.dataset.saker) return skicka({vad: "stoppa_film", forslag: i.id}, b).then(ok => ok && om()); b.dataset.saker = 1; b.textContent = "Tryck igen för att stoppa"; }) : ""; if (st) st.disabled = stopp;
   if (s === "klar") return kort("Filmen är klar", el("p", "txt", "Titta på den högst upp på sidan."), el("div", "rad", knapp("Till filmen", "main", () => scrollTo({top: 0, behavior: "smooth"}))));
   if (ko || arbygge(i)) return byggrad(i, st);
   if (i.kastad) return "";

@@ -2,6 +2,17 @@
 // 3D-filmen till en idé: titta, kommentera på en viss sekund och godkänn. Filmen ligger privat i lagringen (bygge.film).
 const filmnoter = i => (pan("filmnoter", {})[i.id] || []).filter(x => x.version === (i.bygge?.version || 1)).sort((a, b) => a.t - b.t);
 const filmbeslut = i => { const b = pan("filmbeslut", {})[i.id]; return b?.version === (i.bygge?.version || 1) ? b.beslut : null; };
+// En klar film med kommentarer som inte är åtgärdade är inte klar: då visas den som att den byggs, överst och överallt, och kan inte läggas ut.
+// Är den redan skickad till Buffer rörs den inte. Datorns egen text och procent visas så fort den skickar dem.
+function markeraAndringar() {
+  for (const i of I.values()) {
+    if (i._bygge && i.bygge?.andras) i.bygge = i._bygge;
+    const b = i.bygge; if (b?.status !== "klar" || !b.film || b.plan && b.plan.status !== "fel" || Object.keys(b.ute || {}).length) continue;
+    const kvar = filmnoter(i).filter(n => !["svar", "klar", "fel"].includes(b.svar?.[n.id]?.status)); if (!kvar.length) continue;
+    const n = kvar.length === 1 ? "din kommentar" : `dina ${kvar.length} kommentarer`, gors = kvar.some(x => b.svar?.[x.id]?.status === "gors");
+    i._bygge = b; i.bygge = {...b, status: "byggs", andras: true, andel: null, text: gors ? `En ny version görs efter ${n}.` : igang() ? `Datorn läser ${n} och börjar strax.` : `Datorn är av. Den tar ${n} när den är på.`};
+  }
+}
 // Datorn läser varje kommentar själv och svarar i bygge.svar[kommentarens id]
 const NOTSVAR = {last: "Läser", gors: "Ändras nu", svar: "Svar", klar: "Ändrat", fel: "Gick inte"};
 function notsvar(i, n) {
@@ -28,5 +39,5 @@ function filmsteg(i) {
     el("div", "platta", beslut === "godkand" ? el("div", "not bra", el("b", "", "Du har godkänt filmen"), el("span", "", "Välj när den ska ut högst upp, under Utläggning."), el("div", "rad", knapp("Ångra", "", b => satt(null, b)))) : "",
       el("div", "box", el("p", "", "Kommentar vid ", nu), l, el("div", "rad", spara)), noter.length ? lista : el("p", "sub", "Pausa filmen där något ska ändras och skriv. Datorn ändrar eller svarar själv."),
       forra.length ? el("div", "", el("h3", "", "Tidigare kommentarer"), el("div", "lista", forra.map(n => el("div", "scen", el("div", "topp", el("b", "", tid(n.t)), el("p", "txt", n.text)), notsvar(i, n))))) : "",
-      beslut === "godkand" ? "" : el("div", "rad", knapp("Godkänn filmen", noter.length ? "" : "main", () => forhandsvisa(i))))));
+      beslut === "godkand" ? "" : gorsom(i) ? el("p", "sub", "En ny version görs. Du kan godkänna när den är klar." + (i.bygge.andras ? " Vill du ha den här i stället, ta bort kommentaren." : "")) : el("div", "rad", knapp("Godkänn filmen", noter.length ? "" : "main", () => forhandsvisa(i))))));
 }

@@ -27,7 +27,7 @@ function dagshjalp(ser) {
   const klar = l.filter(i => i.bygge?.status === "klar" && fri(i) && !["planerad", "laggs_ut", "klar"].includes(i.bygge.plan?.status)).sort((a, b) => (filmbeslut(b) === "godkand") - (filmbeslut(a) === "godkand"))[0];
   if (klar) return [`"${klar.titel}" är klar. Den skickas när du godkänner den.`, oppna(klar), "Titta och godkänn"];
   const bygge = l.filter(i => arbygge(i) && fri(i)).sort((a, b) => vilar(a) - vilar(b))[0];
-  if (bygge) return [`"${bygge.titel}" ${vilar(bygge) ? "är pausad. Ingen annan film är klar." : `byggs, ${Math.round((bygge.bygge.andel || 0) * 100)} % klar.`}`, oppna(bygge), "Öppna"];
+  if (bygge) return [`"${bygge.titel}" ${vilar(bygge) ? "är pausad. Ingen annan film är klar." : bygge.bygge.andel == null ? "byggs." : `byggs, ${Math.round((bygge.bygge.andel || 0) * 100)} % klar.`}`, oppna(bygge), "Öppna"];
   const vald = l.find(byggbar);
   return vald ? ["Ingen film är klar. Bygg en, så hinner den kanske med.", oppna(vald), "Öppna en idé"] : ["Ingen film är klar. Välj en idé.", "#ideer", "Se idéerna"];
 }

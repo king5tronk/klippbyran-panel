@@ -30,6 +30,7 @@ const GENVAG = {o: "oversikt", i: "ideer", v: "videor", a: "agenter", s: "statis
 
 let senast = "", sidnyckel = "", spelare = null;
 function rita() {
+  markeraAndringar();
   const hel = decodeURIComponent(location.hash.slice(1)) || vy.start || "oversikt", snitt = hel.indexOf("/"); let sida = snitt < 0 ? hel : hel.slice(0, snitt), arg = snitt < 0 ? undefined : hel.slice(snitt + 1);
   if (sida === "studio") sida = "oversikt";
   const sidor = SIDOR(), flik = DOLDA[sida]?.[0] || (sidor[sida] ? sida : "oversikt");

@@ -52,6 +52,7 @@ function sidAgenter() {
   const flod = LOGG.slice(0, 30), gammal = sedd; sedd = LOGG[0]?.id || sedd;
   const l = loggrader(flod, true); if (gammal) [...l.children].forEach((r, i) => { if (flod[i]?.id > gammal) r.classList.add("ny-rad"); });
   if (P?.samtal) ut.push(el("section", "", el("h2", "", "Agenterna pratar med varandra"), P.samtal.length ? el("div", "lista samtal", P.samtal.slice(0, 6).map(s => el("div", "logg", el("time", "", nar(s.tid)), el("b", "", `${NAMN(s.fran)} till ${NAMN(s.till)}`), el("p", "", s.text)))) : tomt("Här syns det när en agent lämnar något vidare till en annan.")));
+  if (P?.smak) ut.push(smaken());
   ut.push(el("section", "", el("h2", "", "Direkt från agenterna"), l, el("div", "rad", lank("#logg", "btn", "Hela loggen"))));
   const b = el("section", "", el("h2", "", "Senaste dygnet"), el("div", "box", el("p", "sub", P?.aktivitet ? "Händelser per timme, alla agenter." : "Händelser per timme, räknade på de senaste 400 raderna i loggen."), kolumner(summa, summa.map((v, i) => `${timtext(i)}: ${v}`), {under: [timtext(0), timtext(12), "nu"]}), veck("varme", "Per agent", varme(alla))));
   if (d) b.append(el("h2", "", "Datorn"), el("div", "box", [["Processor", d.cpu], ["Minne", d.minne], ["Grafikkort", d.gpu]].filter(x => x[1] != null).map(([n, v]) => { const i = el("i"); i.style.width = Math.min(100, v) + "%"; return el("div", "matare", el("div", "r", el("span", "", n), el("b", "", Math.round(v) + " %")), el("div", "mat", i)); }),
@@ -59,6 +60,17 @@ function sidAgenter() {
   b.append(el("h2", "", "I dag"), el("div", "box", staplar(alla.map(a => ({namn: a.namn, v: a.idag || 0, href: "#agent/" + a.id})).sort((x, y) => y.v - x.v)), el("p", "sub", "Klara jobb per agent.")));
   const tidslinje = P?.jobb ? alla.flatMap(a => (P.jobb[a.id]?.jobb || []).map(x => ({...x, namn: a.namn}))).sort((x, y) => y.at - x.at).slice(0, 8) : []; if (tidslinje.length) b.append(el("h2", "", "Senaste jobben"), el("div", "lista", tidslinje.map(x => el("div", "logg" + (x.ok ? "" : " fel"), el("time", "", nar(x.at * 1000)), el("b", "", x.namn), el("p", "", `${x.text}. ${x.ok ? "Klart på" : "Misslyckades efter"} ${hur(x.sek)}.`)))));
   ut.push(b); $("sida").className = "tre"; return ut;
+}
+// Det agenterna har lärt sig av dina kommentarer. Du kan ta bort en regel eller skriva en egen.
+function smaken() {
+  const vem = {alla: "Båda serierna", ...Object.fromEntries(SERIER)}, bort = new Set(vantar.filter(a => a.data?.vad === "smak" && a.data.bort != null).map(a => a.data.bort)), l = P.smak.filter(r => !bort.has(r.id));
+  const nya = vantar.filter(a => a.data?.vad === "smak" && a.data.text), rad = r => { const b = knapp("Ta bort", "", b => skicka({vad: "smak", bort: r.id}, b).then(ok => { if (ok) { rost("Agenterna glömmer det"); om(); } })); b.setAttribute("aria-label", `Ta bort: ${r.text}`);
+    return el("div", "smakrad", el("div", "", el("p", "txt", r.text), el("p", "sub", [r.citat ? `Du skrev: ”${r.citat}”` : "Din egen regel", r.ganger > 1 ? `sagt ${r.ganger} gånger` : ""].filter(Boolean).join(", "))), kan("smak") ? b : ""); };
+  const [lf, f] = falt("textarea", "Lär dem något själv", U("smak"), x => U("smak", x)); f.maxLength = 300; f.placeholder = "Till exempel: fler scener där Dave har fel";
+  const spara = knapp("Kom ihåg", "main", async b => { const text = f.value.trim(); if (text && await skicka({vad: "smak", text, serie: vy.smakserie || "alla"}, b)) { U("smak", null); rost("Agenterna kommer ihåg det"); om(); } });
+  return el("section", "smak", el("h2", "", "Det här har agenterna lärt sig av dig"), el("p", "sub txt", "Dina kommentarer på filmerna blir regler här. De följs i varje ny film. Ta bort en som blivit fel."),
+    ...Object.entries(vem).map(([id, n]) => { const x = l.filter(r => r.serie === id); return x.length ? el("div", "box", el("h3", "", n), ...x.map(rad)) : ""; }), l.length ? "" : tomt("Inget än. Skriv en kommentar på en film, så börjar de lära sig."),
+    ...nya.map(a => el("p", "sub", `På väg till datorn: ${a.data.text}`)), kan("smak") ? el("div", "box", lf, valj("Gäller", Object.entries(vem), vy.smakserie || "alla", x => sattVy("smakserie", x)), el("div", "rad", spara)) : "");
 }
 const varme = alla => { const m = Math.max(1, ...alla.flatMap(a => aktivitet(a.id))); return el("div", "varme", alla.flatMap(a => [el("span", "", a.namn), ...aktivitet(a.id).map((v, i) => { const x = el("i", v ? "" : "noll"); if (v) x.style.opacity = 0.3 + 0.7 * v / m; return medTips(x, `${a.namn} ${timtext(i)}: ${v}`); })])); };
 // Släpper grafikkortet medan du spelar. Manus och kommentarer fortsätter. Datorn säger själv till (kan) när den förstår knappen.
@@ -83,6 +95,7 @@ function sidAgent(id) {
     akt.some(Boolean) ? el("div", "box", el("h3", "", "Senaste dygnet"), kolumner(akt, akt.map((v, i) => `${timtext(i)}: ${v}`), {under: [timtext(0), timtext(12), "nu"]})) : "")];
   const j = P?.jobb?.[id]; if (j?.jobb?.length) { const tot = j.klara + j.fel, js = [...j.jobb].reverse();
     ut.push(el("section", "", el("h2", "", "Senaste jobben"), el("div", "box", el("p", "sub", `${j.klara} klara och ${j.fel} misslyckade det senaste dygnet` + (tot ? `, ${Math.round(j.klara / tot * 100)} % lyckades. ` : ". ") + `Ett vanligt jobb tar ${hur(median(js.map(x => x.sek)))}.`), staplar(js.map(x => ({namn: `${x.ok ? "✓" : "✕"} ${x.text}`, v: x.sek, vi: !x.ok, text: `${nar(x.at * 1000)}, ${x.ok ? "klart" : "misslyckades"}`})), hur)))); }
+  if (P?.smak && ["manusförfattare", "animatör"].includes(id)) ut.push(smaken());
   if (id === "tittaranalytiker") ut.push(tittare());
   if (id === "konkurrentspanare") ut[0].append(el("div", "rad", lank("#spanare", "btn main", "Ge Spanaren ett uppdrag")));
   if (id === "manusförfattare") { if (nyaIdeer().length) ut[0].append(el("div", "lista tur", ideerad())); ut.push(nyVideo("ny")); }
